@@ -1,6 +1,6 @@
 /**
  * ═══════════════════════════════════════════════════════════════════════════
- * BLOOMLY — Surface palette.
+ * MENSIA — Surface palette.
  * ═══════════════════════════════════════════════════════════════════════════
  *
  * Brand hue lives in `constants` (BLOOM / COLORS). This file owns only the
@@ -16,7 +16,7 @@
  * card had to grow a hairline border. Borders on soft pastel cards read as
  * *outlines around stickers* — the exact opposite of a premium surface.
  *
- * Bloomly separates surfaces the way paper does: the canvas is warm white
+ * Mensia separates surfaces the way paper does: the canvas is warm white
  * falling to blush, and the card is cream — a touch *lighter and cooler* than
  * the blush it sits on. That ~2% luminance step plus a wide warm shadow is
  * enough. No card in the app carries a border.
@@ -117,9 +117,24 @@ export interface ThemePalette {
 export const lightPalette: ThemePalette = {
   // Warm white → blush. The canvas is the first thing that tells you this app
   // is soft, and it does that before a single card has rendered.
-  bg: '#FFFAF7',
-  bgDeep: '#FBEFF1',
-  bgSecondary: '#F9EEF0',
+  // Deepened from #FFFAF7 / #FBEFF1. Measured, not eyeballed: against the
+  // cream card the old top-of-canvas gave a **2.16%** luminance step while the
+  // bottom gave 10%, so a card at the top of a screen had almost nothing to
+  // float against and one at the bottom looked fine. That is why the app read
+  // as "weak" in a way that moved around depending on where you scrolled —
+  // the profile card on Settings and the hero on Home are both top-of-page.
+  // These give 5.1% and 15%, so the step is real everywhere and still small
+  // enough to stay paper-like.
+  //
+  // Darkening the canvas is NOT a free move, which `contrast.test.ts` caught
+  // immediately. It raises contrast for the dark *text* on it, but it lowers
+  // contrast for every mid-tone **mark** — anything sitting between the canvas
+  // and black gets squeezed from the light side. `gold.deep` fell to 2.89:1
+  // against the new bgDeep and had to come down with it. Any future move here
+  // has to re-check the `deep` values, not just the text ones.
+  bg: '#FEF6F3',
+  bgDeep: '#F8E8EC',
+  bgSecondary: '#F6E6EA',
   // Cream: lighter and slightly cooler than the blush beneath it, which is
   // what lets a card float without an outline.
   card: '#FFFDFB',

@@ -3,7 +3,7 @@
  * TODAY'S CARE — the evidence register.
  * ═══════════════════════════════════════════════════════════════════════════
  *
- * Every health claim Bloomly makes points at a row in this file. Nothing in
+ * Every health claim Mensia makes points at a row in this file. Nothing in
  * the recommendation engine, the exercise library or the nutrition data is
  * allowed to assert a benefit without a `sources` entry, and a test enforces
  * that.
@@ -19,7 +19,7 @@
  *
  * ── The rules this file encodes ───────────────────────────────────────────
  *
- * 1. **Never diagnose.** Bloomly describes what is often helpful; it never
+ * 1. **Never diagnose.** Mensia describes what is often helpful; it never
  *    names a condition someone might have. "This needs a clinician to look at"
  *    is always the right sentence, and "this could be endometriosis" is never
  *    one.
@@ -28,7 +28,7 @@
  *    UI can phrase weak evidence honestly rather than uniformly.
  * 3. **Prefer conservative when evidence is mixed.** Supplements are the clear
  *    case: the Cochrane review found *no high-quality evidence* for any dietary
- *    supplement in dysmenorrhoea. So Bloomly suggests food, never doses, and
+ *    supplement in dysmenorrhoea. So Mensia suggests food, never doses, and
  *    says the evidence is limited where it is.
  * 4. **Safety outranks wellness.** See `safety.ts` — if a red flag fires, the
  *    plan leads with "see someone", and wellness content is demoted below it.
@@ -165,4 +165,4 @@ export function sourceOrgs(ids: readonly string[]): string {
  * than as a genuine boundary.
  */
 export const CARE_DISCLAIMER =
-  'Bloomly offers general wellbeing suggestions, not medical advice. It cannot diagnose anything. If something feels wrong or a symptom is new, severe or worrying, please talk to a doctor or midwife.';
+  'Mensia offers general wellbeing suggestions, not medical advice. It cannot diagnose anything. If something feels wrong or a symptom is new, severe or worrying, please talk to a doctor or midwife.';

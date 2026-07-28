@@ -1,6 +1,7 @@
 import { ReactNode, useMemo, useState } from 'react';
 import { View, StyleSheet, StyleProp, ViewStyle, Pressable, LayoutChangeEvent } from 'react-native';
 import { BlurView } from 'expo-blur';
+import { LinearGradient } from 'expo-linear-gradient';
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -11,7 +12,7 @@ import Animated, {
 import * as Haptics from 'expo-haptics';
 import { useTheme } from '../theme/useTheme';
 import { useScrollY } from './ScrollContext';
-import { RADIUS, SHADOW, SHADOW_DARK, SPACE, MOTION } from '../theme/tokens';
+import { RADIUS, RIM_HEIGHT, SHADOW, SHADOW_DARK, SPACE, MOTION } from '../theme/tokens';
 import { GLASS, washFor } from '../constants';
 
 type Elevation = 'flat' | 'xs' | 'sm' | 'md' | 'lg' | 'xl';
@@ -89,7 +90,7 @@ const GEOMETRY: Record<SurfaceVariant, { radius: number; pad: number; elevation:
  * live canvas by **a small luminance step and a wide warm shadow — never a
  * border**.
  *
- * That is only possible because Bloomly's canvas is warm white falling to
+ * That is only possible because Mensia's canvas is warm white falling to
  * blush while the card is cream. Cards had to grow hairline outlines the last
  * time the canvas went pure white, and an outlined pastel card reads as a
  * sticker rather than a surface. If borders ever look necessary again, the bug
@@ -139,7 +140,9 @@ const Surface = ({
       backgroundColor: background,
       borderRadius: g.radius,
       padding: padded ? g.pad : 0,
-      overflow: v === 'glass' || wash ? 'hidden' : undefined,
+      // Always clipped now: the rim gradient must follow the corner radius,
+      // and it is painted on every raised variant.
+      overflow: 'hidden',
       ...(shadowKey === 'flat' ? {} : shadows[shadowKey]),
     };
   }, [c, v, g, padded, shadowKey, shadows, wash]);
@@ -161,9 +164,29 @@ const Surface = ({
     return { transform: [{ scale }, { translateY: rise }] };
   });
 
-  // Backdrops that live *behind* the children: the blur pass for glass, and the
-  // hue wash for tint. Both are absolute fills, so padding still applies to
-  // content normally.
+  /**
+   * The lit top edge.
+   *
+   * `cardRim` has been in the palette since it was written — "hairline
+   * highlight along a card's lit edge" — and nothing ever rendered it. Wiring
+   * it up is most of what separates a card from the canvas now that the canvas
+   * carries real colour: shadow alone puts dark *under* the card, and a raised
+   * object in daylight also catches light *on top*. Having only half of that is
+   * why the surfaces read as printed on the page rather than lying on it.
+   *
+   * A gradient, not a 1px line. `overflow: hidden` already clips it to the
+   * card's radius, so it follows the corner instead of poking out of it, and a
+   * highlight that fades has no edge to read as an outline — which the palette
+   * forbids and a test asserts.
+   *
+   * Skipped on `glass`, which gets its separation from the blur, and on
+   * `quiet`, whose whole job is to recede into the atmosphere.
+   */
+  const rim = v === 'card' || v === 'hero' || v === 'inset';
+
+  // Backdrops that live *behind* the children: the blur pass for glass, the
+  // hue wash for tint, the rim for lit-edge depth. All absolute fills, so
+  // padding still applies to content normally.
   const backdrop = (
     <>
       {v === 'glass' ? (
@@ -180,6 +203,13 @@ const Surface = ({
         <View
           pointerEvents="none"
           style={[StyleSheet.absoluteFill, { backgroundColor: wash, opacity: isDark ? 0.1 : 0.07 }]}
+        />
+      ) : null}
+      {rim ? (
+        <LinearGradient
+          pointerEvents="none"
+          colors={[c.cardRim, 'transparent']}
+          style={[styles.rim, { height: RIM_HEIGHT }]}
         />
       ) : null}
     </>
@@ -217,6 +247,10 @@ const Surface = ({
 };
 
 export default Surface;
+
+const styles = StyleSheet.create({
+  rim: { position: 'absolute', top: 0, left: 0, right: 0 },
+});
 
 export const surfaceStyles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center' },

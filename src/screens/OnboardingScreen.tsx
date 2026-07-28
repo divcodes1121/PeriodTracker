@@ -41,7 +41,7 @@ import { CONTENT_MAX_WIDTH } from '../utils/responsive';
  *
  * ── Voice ─────────────────────────────────────────────────────────────────
  *
- * Onboarding is where an app tells you what it thinks of you. Bloomly's rule
+ * Onboarding is where an app tells you what it thinks of you. Mensia's rule
  * for these six screens: **every page either explains a benefit or asks for
  * exactly one thing, and it never does both.**
  *
@@ -59,7 +59,7 @@ import { CONTENT_MAX_WIDTH } from '../utils/responsive';
  *
  * The reference kits all stack a heading the same way: a small quiet line, then
  * a large one. It is not decoration — it lets the big line be *short*. "Welcome
- * to, / Bloomly" puts the emphasis on the name; "Welcome to Bloomly" as one
+ * to, / Mensia" puts the emphasis on the name; "Welcome to Mensia" as one
  * 33pt string puts equal weight on three words of throat-clearing.
  *
  * ── The copy was also wrong, which the rebuild surfaced ───────────────────
@@ -76,7 +76,7 @@ const PAGES: { art: IllustrationName; eyebrow: string; title: string; body: stri
   {
     art: 'bloom',
     eyebrow: 'Welcome to,',
-    title: 'Bloomly',
+    title: 'Mensia',
     body: TAGLINE,
   },
   {
@@ -89,7 +89,7 @@ const PAGES: { art: IllustrationName; eyebrow: string; title: string; body: stri
     art: 'sunrise',
     eyebrow: 'Your rhythm',
     title: 'How long is your cycle?',
-    body: 'A starting point, not a commitment — Bloomly refines this from your own logs.',
+    body: 'A starting point, not a commitment — Mensia refines this from your own logs.',
   },
   {
     art: 'calendar',
@@ -335,7 +335,7 @@ function DialButton({
  *
  * The first version of this was a *rosette*: six petals arranged in a ring
  * that filled as you advanced, so by the final page the indicator became the
- * Bloomly mark. It read beautifully in description and failed on the device.
+ * Mensia mark. It read beautifully in description and failed on the device.
  *
  * Two reasons, both instructive:
  *
@@ -638,7 +638,7 @@ const OnboardingScreen = () => {
       {petalStep && petalSeeds.map((s, i) => <Petal key={i} w={width} h={height} seed={s} />)}
 
       {/*
-        The dome. Ref 1's structural signature, and the one device Bloomly had
+        The dome. Ref 1's structural signature, and the one device Mensia had
         no equivalent of: every other screen here divides itself with a card
         edge or a gap, this divides with a *curve*. The art sits on it inside a
         card-coloured disc, which is that reference's white-arch-behind-the-

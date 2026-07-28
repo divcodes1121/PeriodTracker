@@ -9,7 +9,7 @@ import { GRADIENT } from '../constants';
  * A filled panel whose bottom edge bows outward into the page.
  *
  * The structural signature of the meditation reference kit, and the one device
- * from it that Bloomly had no equivalent of. Everything else in this app
+ * from it that Mensia had no equivalent of. Everything else in this app
  * divides a screen with a card edge or a gap; this divides it with a *curve*,
  * which is why a single one of these changes the character of a screen more
  * than any amount of card styling.

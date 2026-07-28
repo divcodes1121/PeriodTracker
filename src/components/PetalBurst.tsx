@@ -21,7 +21,7 @@ import { BLOOM } from '../constants';
  *
  * Fires when something is completed: a period logged, a mood saved, a reset
  * finished. Petals, not confetti rectangles — confetti belongs to a party, and
- * Bloomly is not throwing you one. It is noticing.
+ * Mensia is not throwing you one. It is noticing.
  *
  * ── The rules that keep it from being annoying ────────────────────────────
  *

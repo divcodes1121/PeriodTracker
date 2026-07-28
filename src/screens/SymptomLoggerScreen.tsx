@@ -154,7 +154,7 @@ const SymptomLoggerScreen = ({ navigation }: any) => {
           entering={FadeIn.duration(MOTION.base)}
           layout={LinearTransition.springify().damping(MOTION.springSoft.damping)}
         >
-          <Surface variant="quiet" lift style={{ marginTop: SPACE.lg, marginBottom: SPACE.sm }}>
+          <Surface variant="card" lift style={{ marginTop: SPACE.lg, marginBottom: SPACE.sm }}>
             <Text variant="overline" style={{ marginBottom: SPACE.lg }}>
               How much?
             </Text>
@@ -172,7 +172,7 @@ const SymptomLoggerScreen = ({ navigation }: any) => {
 
       {/* ── Flow ────────────────────────────────────────────────────────── */}
       <Reveal index={groups.length}>
-        <Surface variant="quiet" lift style={{ marginTop: SPACE.lg, marginBottom: SPACE.xl }}>
+        <Surface variant="card" lift style={{ marginTop: SPACE.lg, marginBottom: SPACE.xl }}>
           <Text variant="overline" style={{ marginBottom: SPACE.md }}>
             Flow
           </Text>

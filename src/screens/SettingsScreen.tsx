@@ -151,7 +151,7 @@ const SettingsScreen = ({ navigation }: any) => {
       {/* Preferences */}
       <Reveal index={1}>
         <GroupLabel>Preferences</GroupLabel>
-        <Surface variant="quiet" lift style={{ marginBottom: SPACE.xxl }}>
+        <Surface variant="card" lift style={{ marginBottom: SPACE.xxl }}>
           <Row
             label="Notifications"
             description="Period and check-in reminders"
@@ -196,7 +196,7 @@ const SettingsScreen = ({ navigation }: any) => {
       {/* Privacy */}
       <Reveal index={2}>
         <GroupLabel>Privacy</GroupLabel>
-        <Surface variant="quiet" lift style={{ marginBottom: SPACE.lg }}>
+        <Surface variant="card" lift style={{ marginBottom: SPACE.lg }}>
           <Row
             label="Biometric lock"
             icon="lock"

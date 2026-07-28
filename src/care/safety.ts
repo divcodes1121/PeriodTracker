@@ -310,7 +310,7 @@ export function triage(checkIn: {
 /**
  * The one sentence at the top.
  *
- * `none` is empty rather than reassuring. Bloomly asked about eight things; a
+ * `none` is empty rather than reassuring. Mensia asked about eight things; a
  * body can do considerably more than eight, and "everything looks fine" is a
  * claim this app has no standing to make.
  */

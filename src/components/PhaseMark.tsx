@@ -14,7 +14,7 @@ type PhaseKey = keyof typeof CYCLE_PHASES;
  *
  * This component exists because of a measurement, not a preference.
  *
- * Bloomly's four phase hues were run through a CVD validator. The best
+ * Mensia's four phase hues were run through a CVD validator. The best
  * on-brand set achievable scores ΔE 15.3 between the worst adjacent pair for
  * normal vision (a pass) and **ΔE 3.1 under deuteranopia** (a hard fail). That
  * is not a tuning problem: deuteranopia collapses pink and green toward the

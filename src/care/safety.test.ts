@@ -5,7 +5,7 @@ import { CareSymptom, FlowLevel, PainLevel, SafetyAnswers } from './types';
 /**
  * These are the most important tests in the app.
  *
- * Everything else in Bloomly can be wrong in a way that is merely
+ * Everything else in Mensia can be wrong in a way that is merely
  * disappointing. This module can be wrong in a way that tells someone their
  * symptoms are fine to manage with ginger tea. The tests below are written as
  * *scenarios* rather than unit assertions, because the thing being verified is
@@ -23,14 +23,14 @@ const base = (over: Partial<Parameters<typeof triage>[0]> = {}) => ({
 
 describe('the boundaries the module must hold', () => {
   it('never names a condition, in any flag, for any input', () => {
-    // Bloomly reflects observations and names actions. Naming a condition is
+    // Mensia reflects observations and names actions. Naming a condition is
     // both a diagnosis it cannot make and a good way to frighten someone into
     // ignoring the advice entirely.
     // Two things are banned: naming a condition, and the speculative
     // constructions that name one implicitly.
     //
     // Note what is *not* banned: a bare "you have". "You have felt faint" is
-    // Bloomly repeating what it was just told, which is exactly the register
+    // Mensia repeating what it was just told, which is exactly the register
     // this module is supposed to speak in. The first draft of this pattern
     // flagged it, which would have pushed the copy into passive contortions to
     // satisfy a test — the tail wagging the dog.

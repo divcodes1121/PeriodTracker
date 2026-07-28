@@ -134,7 +134,7 @@ export const SLEEP_RANK: Record<SleepQuality, number> = {
 // ───────────────────────────────────────────────────────────────────────────
 
 /**
- * What Bloomly should do about what it has been told.
+ * What Mensia should do about what it has been told.
  *
  *   none      carry on, show the wellness plan
  *   routine   worth raising at a normal appointment; plan still shows

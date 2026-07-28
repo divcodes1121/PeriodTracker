@@ -1,11 +1,11 @@
 {
   "expo": {
-    "name": "Bloomly",
-    "slug": "period-tracker",
+    "name": "Mensia",
+    "slug": "mensia",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/images/bloomly-icon.png",
-    "scheme": "bloomly",
+    "icon": "./assets/images/mensia-icon.png",
+    "scheme": "mensia",
     "userInterfaceStyle": "automatic",
     "description": "A private period tracker that keeps your cycle data on your phone. No account, no servers, no analytics. Evidence-based wellness suggestions with every source named.",
     "platforms": [
@@ -14,9 +14,9 @@
       "web"
     ],
     "ios": {
-      "icon": "./assets/images/bloomly-icon.png",
+      "icon": "./assets/images/mensia-icon.png",
       "requireFullScreen": false,
-      "bundleIdentifier": "com.bloomly.app",
+      "bundleIdentifier": "com.mensia.app",
       "privacyManifests": {
         "NSPrivacyTracking": false,
         "NSPrivacyTrackingDomains": [],
@@ -52,10 +52,10 @@
     },
     "android": {
       "adaptiveIcon": {
-        "foregroundImage": "./assets/images/bloomly-adaptive.png",
+        "foregroundImage": "./assets/images/mensia-adaptive.png",
         "backgroundColor": "#F9C2DA"
       },
-      "package": "com.bloomly.app",
+      "package": "com.mensia.app",
       "permissions": [],
       "softwareKeyboardLayoutMode": "pan",
       "blockedPermissions": [
@@ -79,7 +79,7 @@
         "expo-splash-screen",
         {
           "backgroundColor": "#FFFFFF",
-          "image": "./assets/images/bloomly-icon.png",
+          "image": "./assets/images/mensia-icon.png",
           "imageWidth": 200
         }
       ],

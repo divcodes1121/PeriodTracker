@@ -3,13 +3,13 @@ import { fontScale, scale } from '../utils/responsive';
 
 /**
  * ═══════════════════════════════════════════════════════════════════════════
- * BLOOMLY — Design tokens. The single source of truth for the language.
+ * MENSIA — Design tokens. The single source of truth for the language.
  * ═══════════════════════════════════════════════════════════════════════════
  *
  * Five principles, all of them encoded here rather than described in a wiki:
  *
  * 1. **Space is the material.** The scale is 4-based and deliberately generous.
- *    When unsure, take the larger step. Nothing in Bloomly is ever cramped.
+ *    When unsure, take the larger step. Nothing in Mensia is ever cramped.
  *
  * 2. **Corners are soft everywhere.** Radii run one to two steps rounder than
  *    a system-default app. A 28pt radius on a 200pt card is the single cheapest
@@ -156,7 +156,7 @@ export const RADIUS = {
 // ───────────────────────────────────────────────────────────────────────────
 
 /**
- * Line heights run generous (~1.4–1.5 on body) because Bloomly is read while
+ * Line heights run generous (~1.4–1.5 on body) because Mensia is read while
  * tired, in bed, one-handed. Tracking tightens as size grows, which is what
  * keeps a 40pt heading from looking like it has gaps in it.
  *
@@ -234,7 +234,7 @@ export const TYPE = {
     letterSpacing: 0,
   } as TextStyle,
   /**
-   * Eyebrow labels. Bloomly uses *sentence case with open tracking* rather than
+   * Eyebrow labels. Mensia uses *sentence case with open tracking* rather than
    * SCREAMING CAPS — all-caps is the single most institutional thing a soft app
    * can do, and it costs legibility at 11pt for nothing.
    */
@@ -281,19 +281,47 @@ const shadow = (y: number, blur: number, opacity: number, elevation: number): Vi
   elevation,
 });
 
+/**
+ * Light-mode depth.
+ *
+ * **These were raised ~50% when the canvas gained chroma.** The original values
+ * (0.06–0.17) were tuned against a canvas that was nearly white, where a 2%
+ * luminance step between blush and cream plus a very faint halo was enough to
+ * float a card. Raising chroma ×1.25 pushed the canvas further from the card in
+ * *hue* but no further in *value*, and a faint warm shadow over a warmer
+ * backdrop has almost nothing left to darken — so every card flattened into the
+ * page at once. The screens did not get worse card by card; one global change
+ * removed the separation from all of them, which is exactly how a UI ends up
+ * reading as "weak" with no single component to blame.
+ *
+ * Opacity moved, radius and offset did not: wide-and-faint is still the look,
+ * it just needed to be wide-and-*visible*. Going darker instead of wider is
+ * what turns a soft surface into a drop-shadow filter.
+ */
 export const SHADOW = {
   /** Resting state for small controls, chips. */
-  xs: shadow(2, 6, 0.06, 1),
+  xs: shadow(2, 6, 0.09, 1),
   /** Default card. */
-  sm: shadow(6, 18, 0.08, 3),
+  sm: shadow(6, 18, 0.13, 3),
   /** Raised card, sheets, the FAB at rest. */
-  md: shadow(12, 30, 0.11, 7),
+  md: shadow(12, 30, 0.17, 7),
   /** Hero surfaces, the FAB, floating actions. */
-  lg: shadow(20, 48, 0.14, 14),
+  lg: shadow(20, 48, 0.21, 14),
   /** The Bloom Ring plate only. */
-  xl: shadow(28, 64, 0.17, 20),
+  xl: shadow(28, 64, 0.25, 20),
   none: {} as ViewStyle,
 };
+
+/**
+ * Height of the lit edge painted along the top of a raised surface.
+ *
+ * Light in this app falls from above, so the top edge of a card catches it. A
+ * gradient from `cardRim` to transparent gives that edge without drawing a
+ * *line* — which matters, because the palette's `cardBorder` is transparent by
+ * design and an outlined pastel card reads as a sticker. A highlight says
+ * "raised"; an outline says "cut out and pasted on".
+ */
+export const RIM_HEIGHT = 28;
 
 /**
  * Dark mode needs deeper, tighter shadows or they vanish entirely — and it
@@ -398,10 +426,10 @@ export const BREATH = { inSec: 4, outSec: 6 };
 // ───────────────────────────────────────────────────────────────────────────
 
 export const HIT_SLOP = { top: 10, bottom: 10, left: 10, right: 10 };
-/** Apple HIG minimum. Bloomly's own floor is higher — see MIN_TAP_COMFORT. */
+/** Apple HIG minimum. Mensia's own floor is higher — see MIN_TAP_COMFORT. */
 export const MIN_TAP = 44;
 /**
- * The size Bloomly actually uses for anything a user taps while tired,
+ * The size Mensia actually uses for anything a user taps while tired,
  * one-handed, in low light. Chips, mood faces and quick actions all sit here.
  */
 export const MIN_TAP_COMFORT = 56;

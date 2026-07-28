@@ -81,7 +81,7 @@ import { SourceId, Strength } from './evidence';
  *
  * ── Never restriction ─────────────────────────────────────────────────────
  *
- * Nothing in this file tells anyone to cut something out. Bloomly is used by
+ * Nothing in this file tells anyone to cut something out. Mensia is used by
  * people at every relationship with food, on days they feel bad about their
  * bodies, and "avoid sugar" is not worth the risk of being the sentence that
  * lands badly. Where a guideline mentions reducing caffeine, it is phrased as

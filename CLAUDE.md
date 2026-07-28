@@ -1,4 +1,4 @@
-# CLAUDE.md — Bloomly
+# CLAUDE.md — Mensia
 
 **"Gentle care for every cycle."** AI-powered menstrual health app. Expo / React Native, runs on iOS, Android, and web from one codebase. Goal: production-grade app for the App Store + Play Store.
 
@@ -96,14 +96,14 @@ body. Reached from Home's Today's Care card.
   — see gotcha #9, the screenshot harness matches on it.
 - **Browser-style back/forward:** `navRef.ts` (nav container ref) + `useNavHistory.ts` (separate Zustand store). It snapshots the full nav state on each distinct page and keeps a pointer; back/forward restore snapshots (`goBack`/`goForward`), a new nav truncates forward entries. Wired in `App.tsx` via `onReady`/`onStateChange`. Rendered by `NavControls.tsx` (chevron `Icon`s on a soft fill, top-left).
 
-### Theme — `src/theme/` — the **Bloomly** design language
+### Theme — `src/theme/` — the **Mensia** design language
 
-Full reference: **`docs/BLOOMLY-DESIGN.md`** (audit, IA, motion spec, handoff notes).
+Full reference: **`docs/MENSIA-DESIGN.md`** (audit, IA, motion spec, handoff notes).
 
 - **The identity is a GARDEN, not a chart.** Phases are a year in a garden:
   Menstrual=Rose (letting go) → Follicular=Sage (budding) → Ovulation=Gold (full
   bloom) → Luteal=Lavender (winding down). Warm to cool, closing on itself.
-  That loop is why this reads as Bloomly and not as another pink tracker.
+  That loop is why this reads as Mensia and not as another pink tracker.
 - **`constants/index.ts`** owns brand colour. Every hue ships in **three
   values** — `pastel` (the petal, fills + dark-mode text), `deep` (the stem,
   ≥3:1 for strokes/dots/chart marks), `ink` (the soil, ≥4.5:1 for text and
@@ -131,7 +131,7 @@ Full reference: **`docs/BLOOMLY-DESIGN.md`** (audit, IA, motion spec, handoff no
   ends sat at ~5.9:1 and a gradient with no luminance travel is a flat colour
   with a hue wobble.
 - **`palette.ts`: never plain white, never plain black.** Canvas is warm white
-  (`#FFFAF7`) falling to blush (`#FBEFF1`); card is cream (`#FFFDFB`) — *lighter*
+  (`#FEF6F3`) falling to blush (`#F8E8EC`); card is cream (`#FFFDFB`) — *lighter*
   than the blush it floats on. That ~2% step plus a wide plum-tinted shadow is
   what separates them, so **`cardBorder` is `transparent` and no card has an
   outline**. A test asserts it. If borders ever look necessary again the bug is
@@ -238,11 +238,11 @@ than via conditionals in eleven screens. RN-free, **30 tests**.
 - **No Skia.** Not a dependency, needs a native prebuild, would break the web
   preview workflow. SVG + Reanimated covers everything.
 
-## Design system — "Bloomly"
+## Design system — "Mensia"
 
 Soft, warm, premium, alive. Colour is meaning, not decoration. Stroke icons
 (never emoji), flat pastel illustrations, generous space, soft depth, no
-borders anywhere. See **`docs/BLOOMLY-DESIGN.md`** for the full system.
+borders anywhere. See **`docs/MENSIA-DESIGN.md`** for the full system.
 
 **Signature components:**
 - **`BloomRing`** — the hero. **A flower opening over a month**, not a progress
@@ -397,7 +397,7 @@ tests for `cycleCalculations`, `tinyEscapes`, `aquarium`, `reminders`,
 safety triage + nutrition, English foods and NHS figures)
 (**296 tests, typecheck clean**).
 
-### The Bloomly redesign — complete
+### The Mensia redesign — complete
 
 Brand + colour system (three-value, CVD-audited) · warm canvas + phase-graded
 living atmosphere with drifting petals · **BloomRing** · **TodaysGarden** ·
@@ -405,11 +405,11 @@ living atmosphere with drifting petals · **BloomRing** · **TodaysGarden** ·
 (12 scenes) · **Chip** · **States** · **SplashBloom** · Surface variants + glass ·
 gradient pill Button · Home rebuilt as the signature screen · Mood (nine
 feelings) · Symptoms (grouped + illustrated chips) · Calendar phase silhouettes ·
-6-page onboarding · chart contrast + mark specs · **`docs/BLOOMLY-DESIGN.md`**.
+6-page onboarding · chart contrast + mark specs · **`docs/MENSIA-DESIGN.md`**.
 
 **Screens specified but NOT built** (new features, not redesigns — they need
 product decisions and in two cases a backend; direction is settled in
-`docs/BLOOMLY-DESIGN.md` §15): Sign In, Community, Premium, Journal,
+`docs/MENSIA-DESIGN.md` §15): Sign In, Community, Premium, Journal,
 Notifications centre, Profile.
 
 ~~**One open decision:** `FONT_DISPLAY` resolves to SF Pro Rounded on iOS
@@ -471,7 +471,7 @@ trackers use.
   redesign and had drifted into describing an app that no longer exists
   (Firebase setup for a removed dependency, the old component set, "100%
   complete"). In git history at `392fc08` if needed. Live docs: **this file**
-  (architecture + reasoning), `README.md` (front door), `docs/BLOOMLY-DESIGN.md`
+  (architecture + reasoning), `README.md` (front door), `docs/MENSIA-DESIGN.md`
   (design system), `PRIVACY.md`,
   `DEPLOYMENT.md`, `STORE_SUBMISSION.md`. Keep it that way — parallel
   descriptions of one app are how the last set went stale.

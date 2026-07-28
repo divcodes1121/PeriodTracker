@@ -175,7 +175,7 @@ describe('the nutrition and self-care data', () => {
 
   it('never tells anyone to take a supplement', () => {
     // The Cochrane review found no high-quality evidence for any dietary
-    // supplement in dysmenorrhoea, so Bloomly never sends anyone to the
+    // supplement in dysmenorrhoea, so Mensia never sends anyone to the
     // supplement aisle. Note what this does NOT forbid: a *portion* of food
     // and the nutrient it carries. That is composition data, and stating it
     // is what makes the suggestion usable — see the note in `nutrition.ts`.

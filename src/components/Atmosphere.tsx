@@ -22,7 +22,7 @@ import { Atmosphere as Atmos, MoteKind } from '../theme/atmosphere';
  * Four strata, back to front:
  *   1. Canvas — 4-stop wash, graded by phase + hour in theme/atmosphere.ts.
  *   2. Blooms — three large soft-falloff orbs drifting on unrelated periods.
- *   3. Petals — three parallax layers of drifting petals (Bloomly's signature).
+ *   3. Petals — three parallax layers of drifting petals (Mensia's signature).
  *   4. Grain  — a static speckle that stops large flat washes banding.
  *
  * ── PERFORMANCE CONTRACT ──────────────────────────────────────────────────

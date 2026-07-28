@@ -369,7 +369,7 @@ health, tracking, women, wellness, AI
 - [CLAUDE.md](./CLAUDE.md) — architecture, conventions, and the reasoning
   behind decisions that look odd. **Start here.**
 - [README.md](./README.md) — setup and project layout
-- [docs/BLOOMLY-DESIGN.md](./docs/BLOOMLY-DESIGN.md) — the design system
+- [docs/MENSIA-DESIGN.md](./docs/MENSIA-DESIGN.md) — the design system
 - [pipeline/README.md](./pipeline/README.md) — 3D exercise figure
 - [PRIVACY.md](./PRIVACY.md) — privacy posture, data-safety answers
 - [STORE_SUBMISSION.md](./STORE_SUBMISSION.md) — submission checklist

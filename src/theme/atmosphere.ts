@@ -1,6 +1,6 @@
 /**
  * ═══════════════════════════════════════════════════════════════════════════
- * BLOOMLY — Atmosphere. The ambient state of the app.
+ * MENSIA — Atmosphere. The ambient state of the app.
  * ═══════════════════════════════════════════════════════════════════════════
  *
  * One question, answered once: **what does the app feel like right now?**
@@ -25,7 +25,7 @@
  *
  * Three things fix it, and all three are encoded below:
  *
- *   1. **The canvas is already warm before phase touches it.** Bloomly's
+ *   1. **The canvas is already warm before phase touches it.** Mensia's
  *      resting light canvas is warm-white falling to blush. Phase then shifts
  *      that ramp a few percent. Shifting a warm canvas reads as *weather*;
  *      tinting a white canvas reads as *a filter*.
@@ -56,7 +56,7 @@ export type TimeBand = 'dawn' | 'day' | 'dusk' | 'night';
 /**
  * What ambient particles look like.
  *
- * `petal` is Bloomly's signature and the default in light mode: soft, slow,
+ * `petal` is Mensia's signature and the default in light mode: soft, slow,
  * falling. `pollen` is its lighter cousin for high-energy phases, `star` is
  * night only, `dust` is the neutral fallback.
  */

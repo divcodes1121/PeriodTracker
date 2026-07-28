@@ -48,7 +48,7 @@ const TEXT = 4.5;
 const UI = 3;
 
 /**
- * Bloomly ships every brand hue in three values — pastel (petal), deep (stem),
+ * Mensia ships every brand hue in three values — pastel (petal), deep (stem),
  * ink (soil). This block is the enforcement mechanism for that system: it is
  * what makes "use the right value" a build failure rather than a code-review
  * comment somebody forgets to leave.
@@ -178,7 +178,7 @@ describe('Rose usage guard', () => {
 /**
  * The colour-blind backbone.
  *
- * Bloomly's phase hues measurably FAIL deuteranopia separation (ΔE 3.1 worst
+ * Mensia's phase hues measurably FAIL deuteranopia separation (ΔE 3.1 worst
  * adjacent pair) and no arrangement of four soft hues passes — deuteranopia
  * collapses pink and green by definition. Rather than ship a worse app to
  * colour-blind users, phase identity was moved onto four silhouettes.
@@ -215,7 +215,7 @@ describe('phase identity does not depend on colour', () => {
 
 describe('the never-plain-white rule', () => {
   it('keeps the canvas warm and the card cream, not both #FFFFFF', () => {
-    // Bloomly separates card from canvas by a small luminance step plus a wide
+    // Mensia separates card from canvas by a small luminance step plus a wide
     // warm shadow, which is only possible if they are different colours. The
     // moment both go pure white, cards need borders — and a bordered pastel
     // card reads as a sticker, not a surface.

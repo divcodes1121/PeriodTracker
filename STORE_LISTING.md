@@ -1,4 +1,4 @@
-# Store listing copy — Bloomly
+# Store listing copy — Mensia
 
 Paste-ready text for Google Play. Character limits are Play's and are counted
 below each field; **do not exceed them or the form silently truncates.**
@@ -13,7 +13,7 @@ data. Everything below is verifiable by opening the app.
 ## App name
 
 ```
-Bloomly
+Mensia
 ```
 *9 / 30 characters.*
 
@@ -46,7 +46,7 @@ browsing user nothing they did not already assume.
 ## Full description
 
 ```
-Bloomly is a period tracker that keeps your data where it belongs — on your phone.
+Mensia is a period tracker that keeps your data where it belongs — on your phone.
 
 No account. No sign-up. No servers. Nothing is uploaded, because the app has no
 ability to upload it.
@@ -71,7 +71,7 @@ to forget, and no company holding your cycle history. If you delete the app,
 the data goes with it — nobody else ever had a copy.
 
 Every health suggestion names its source, from the NHS, ACOG, Cochrane and the
-Cleveland Clinic. Where the evidence is weak, Bloomly says so rather than
+Cleveland Clinic. Where the evidence is weak, Mensia says so rather than
 hiding it. You will see "Evidence is limited" on suggestions that are pleasant
 and unproven, because you deserve to know which is which.
 
@@ -82,7 +82,7 @@ most. Instead your logs grow a small garden that only ever accumulates.
 
 DESIGNED TO BE KIND
 
-Soft colours, gentle motion, and language that never lectures. Bloomly is used
+Soft colours, gentle motion, and language that never lectures. Mensia is used
 on days people feel bad about their bodies, and it is written accordingly:
 nothing tells you to cut a food out, and nothing calls your period a gift.
 
@@ -92,7 +92,7 @@ phases are distinguished by shape as well as colour.
 
 HONEST ABOUT WHAT IT ISN'T
 
-Bloomly is not a medical device and not contraception. It cannot diagnose
+Mensia is not a medical device and not contraception. It cannot diagnose
 anything. It will tell you when something you have logged is worth showing a
 doctor, and it will not pretend to be one.
 

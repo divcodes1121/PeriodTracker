@@ -1,4 +1,4 @@
-// Screenshot the running Bloomly web preview, seeded past onboarding.
+// Screenshot the running Mensia web preview, seeded past onboarding.
 // Traps this workflow has already hit (see CLAUDE.md gotcha #8):
 //   - inactive tabs stay MOUNTED, so finding an element proves nothing
 //   - puppeteer's auto-scroll does not work inside RN-web ScrollViews

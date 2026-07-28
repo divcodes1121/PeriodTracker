@@ -17,7 +17,7 @@ import { MOTION } from '../theme/tokens';
 
 /**
  * ═══════════════════════════════════════════════════════════════════════════
- * BLOOMLY — Illustrations.
+ * MENSIA — Illustrations.
  * ═══════════════════════════════════════════════════════════════════════════
  *
  * Flat, pastel, soft-curved, minimal. Every scene is built from the same four
@@ -33,7 +33,7 @@ import { MOTION } from '../theme/tokens';
  *      the rest, to give the eye somewhere to land.
  *   4. **No outlines.** Shapes are separated by value, not by stroke. An
  *      outlined flat illustration is a colouring book; an unoutlined one is a
- *      paper cut-out, which is the register Bloomly wants.
+ *      paper cut-out, which is the register Mensia wants.
  *
  * ── Why these are code and not PNGs ───────────────────────────────────────
  *

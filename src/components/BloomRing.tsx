@@ -22,14 +22,14 @@ import { MOTION, SPACE } from '../theme/tokens';
 
 /**
  * ═══════════════════════════════════════════════════════════════════════════
- * THE BLOOM RING — Bloomly's signature.
+ * THE BLOOM RING — Mensia's signature.
  * ═══════════════════════════════════════════════════════════════════════════
  *
  * Every period tracker on the store draws the same object: a circular progress
  * bar with a number in it. It is a perfectly good chart and it is nobody's
  * favourite thing about any app.
  *
- * Bloomly draws **a flower opening over a month** instead.
+ * Mensia draws **a flower opening over a month** instead.
  *
  * Twelve petals sit around the ring. Each owns a slice of the cycle and takes
  * the colour of the phase that slice falls in — rose, then peach, then gold,

@@ -8,7 +8,7 @@ import { MIN_TAP } from '../theme/tokens';
  * `Meditations                              View all →`
  *
  * Three of the four reference kits use this exact row, and it does something
- * the app was doing badly: it gives a section a **name and an edge**. Bloomly's
+ * the app was doing badly: it gives a section a **name and an edge**. Mensia's
  * screens previously ran bare overlines with no trailing affordance, so a
  * truncated horizontal list looked like a rendering bug rather than a list you
  * could open.

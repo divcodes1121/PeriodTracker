@@ -1,8 +1,8 @@
-# Bloomly — Design System
+# Mensia — Design System
 
 **Gentle care for every cycle.**
 
-This is the reference for Bloomly's visual language: what it is, why each
+This is the reference for Mensia's visual language: what it is, why each
 decision was made, and what a developer needs to build against it.
 
 Two things to know before reading:
@@ -91,7 +91,7 @@ don't model colour vision deficiency.
 
 | | |
 |---|---|
-| **Name** | Bloomly |
+| **Name** | Mensia |
 | **Tagline** | Gentle care for every cycle. |
 | **Feels like** | Calm · Soft · Elegant · Premium · Warm · Private |
 | **Nearest neighbours** | Calm + Apple Health + Finch |
@@ -112,13 +112,13 @@ rather than four arbitrary highlighter hues:
 | Luteal | Lavender | Winding down | moon |
 
 Bloom → leaf → sun → dusk → back to bloom. It spans plant *and* sky, and it
-closes on itself, which is what a cycle is. **That is why this reads as Bloomly
+closes on itself, which is what a cycle is. **That is why this reads as Mensia
 and not as another pink tracker: the pink is one station on a journey, not the
 whole map.**
 
 ### Voice
 
-Bloomly speaks like a kind friend who happens to know biology.
+Mensia speaks like a kind friend who happens to know biology.
 
 - Never diagnoses, never instructs, never uses the word *should*.
 - Fewer words. "Luteal · Day 22", not "Current Menstrual Cycle Phase".
@@ -204,8 +204,8 @@ Two rules fell out of building it:
 
 | Token | Light | Dark |
 |---|---|---|
-| Canvas top | `#FFFAF7` warm white | `#120E14` plum ink |
-| Canvas bottom | `#FBEFF1` blush | `#17111A` |
+| Canvas top | `#FEF6F3` warm white | `#120E14` plum ink |
+| Canvas bottom | `#F8E8EC` blush | `#17111A` |
 | Card | `#FFFDFB` cream | `#1C161F` |
 | Raised | `#FFFFFF` | `#251E29` |
 
@@ -364,7 +364,7 @@ Adding a weight means adding it to `FONTS` *and* `FONT_ASSETS`.
 
 Four decisions worth keeping:
 
-- **Line heights run generous (~1.6 on body)** because Bloomly is read while
+- **Line heights run generous (~1.6 on body)** because Mensia is read while
   tired, in bed, one-handed.
 - **Overlines are sentence case with open tracking, not SCREAMING CAPS.**
   All-caps is the single most institutional thing a soft app can do, and it

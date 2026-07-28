@@ -91,11 +91,11 @@ caught understating is worse than a higher rating.
 
 ## Decide before first publish — these are permanent
 
-- [x] **Android package name** is `com.bloomly.app`. It cannot be changed
+- [x] **Android package name** is `com.mensia.app`. It cannot be changed
       after publishing; a new one is a new app with no reviews and no
       installs. Locked in.
-- [x] **iOS bundle identifier** is `com.bloomly.app`. Same warning. Locked in.
-- [x] **App name** is "Bloomly" — distinctive and searchable, unlike the
+- [x] **iOS bundle identifier** is `com.mensia.app`. Same warning. Locked in.
+- [x] **App name** is "Mensia" — distinctive and searchable, unlike the
       generic working title it replaced.
 
 ## Signing keys — protect these

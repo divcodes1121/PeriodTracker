@@ -251,7 +251,7 @@ const AnalyticsScreen = () => {
 
       {/* ---- Mood & energy ---- */}
       <Reveal index={3}>
-        <Surface variant="quiet" lift style={{ marginBottom: SPACE.sm }}>
+        <Surface variant="card" lift style={{ marginBottom: SPACE.sm }}>
           <PanelHead
             over="Mood & energy"
             title={
@@ -303,7 +303,7 @@ const AnalyticsScreen = () => {
 
       {/* ---- Symptom frequency ---- */}
       <Reveal index={4}>
-        <Surface variant="quiet" lift>
+        <Surface variant="card" lift>
           <PanelHead
             over="Most logged"
             title={symptomFreq.length > 0 ? 'Symptoms, last 30 days' : 'What your body tends to do'}

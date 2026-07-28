@@ -1,6 +1,6 @@
 /**
  * ═══════════════════════════════════════════════════════════════════════════
- * BLOOMLY — Brand colour.
+ * MENSIA — Brand colour.
  * "Gentle care for every cycle."
  * ═══════════════════════════════════════════════════════════════════════════
  *
@@ -15,7 +15,7 @@
  *
  * Bloom → leaf → sun → dusk → back to bloom. It spans plant *and* sky, and it
  * closes on itself, which is what a cycle is. That is the reason this reads as
- * Bloomly and not as "another pink period tracker": the pink is one station on
+ * Mensia and not as "another pink period tracker": the pink is one station on
  * a journey, not the whole map.
  *
  * ── Three hard rules ────────────────────────────────────────────────────────
@@ -70,8 +70,17 @@ export const BLOOM = {
   peach: { pastel: '#FFB785', deep: '#CA621C', ink: '#AE4226' },
   /** Soft Coral — the accent that stops the palette going saccharine. */
   coral: { pastel: '#FF8B72', deep: '#D8552E', ink: '#AE4226' },
-  /** Muted Gold — ovulation, achievements, premium. Never yellow-neon. */
-  gold: { pastel: '#FFC025', deep: '#B6810F', ink: '#815A00' },
+  /**
+   * Muted Gold — ovulation, achievements, premium. Never yellow-neon.
+   *
+   * `deep` came down from `#B6810F` when the canvas was deepened for card
+   * separation. At 2.89:1 on the new `bgDeep` it no longer cleared the 3:1 a
+   * graphical object needs. Gold is always the hue that breaks first here: it
+   * is the one whose `deep` sits highest in luminance, so it has the least room
+   * to give when the surface underneath it darkens. Scaled 10% down its own
+   * channels, which holds the hue — 3.49:1 on blush, 4.07:1 on cream.
+   */
+  gold: { pastel: '#FFC025', deep: '#A4740E', ink: '#815A00' },
   /** Lavender — luteal, calm, Self-Care. */
   lavender: { pastel: '#C29EF8', deep: '#8D5ED2', ink: '#673CA0' },
   /** Lilac — the palest cool. Backgrounds and tints, never a stroke. */
@@ -108,11 +117,11 @@ export type BloomHue = keyof typeof BLOOM;
 /** Cream and blush — the surfaces the whole palette is tuned against. */
 export const PAPER = {
   /** Warm White — the top of the canvas. */
-  warmWhite: '#FFFAF7',
+  warmWhite: '#FEF6F3',
   /** Cream — card surface. Barely warmer than white, never grey. */
   cream: '#FFFDFB',
   /** Blush — the bottom of the canvas, where the gradient lands. */
-  blush: '#FBEFF1',
+  blush: '#F8E8EC',
   /** Petal — the deepest light tint, for recessed wells. */
   petal: '#F7E9EC',
   /** Plum Ink — the dark canvas. Warm, never neutral charcoal. */
@@ -502,7 +511,7 @@ export const TYPOGRAPHY = {
  * Per-phase metadata: colour, copy, expected symptoms. The day ranges here are
  * legacy and unused — real boundaries come from cycleCalculations.getCyclePhase().
  *
- * Copy rule: Bloomly speaks like a kind friend who happens to know biology. It
+ * Copy rule: Mensia speaks like a kind friend who happens to know biology. It
  * never diagnoses, never instructs, and never uses the word "should".
  */
 export const CYCLE_PHASES = {
@@ -635,4 +644,4 @@ export const NOTIFICATION_TYPES = {
 
 /** The one-line promise. Splash, onboarding, store listing. */
 export const TAGLINE = 'Gentle care for every cycle.';
-export const APP_NAME = 'Bloomly';
+export const APP_NAME = 'Mensia';

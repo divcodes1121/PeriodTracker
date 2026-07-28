@@ -1,4 +1,4 @@
-# Privacy Policy — Bloomly
+# Privacy Policy — Mensia
 
 **Effective date:** 28 July 2026
 **Contact:** singh.divyanshu1121@gmail.com
@@ -13,7 +13,7 @@
 
 ## The short version
 
-Bloomly keeps everything on your phone. There is no account, no server,
+Mensia keeps everything on your phone. There is no account, no server,
 and no analytics. Your cycle data is never transmitted anywhere, because the
 app has no ability to transmit it — there is not a single network request in
 the application.

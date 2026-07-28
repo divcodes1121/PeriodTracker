@@ -29,7 +29,7 @@ import { MOTION, SPACE } from '../theme/tokens';
  * usually a centred grey sentence, and both are where an app either feels
  * cared-for or feels like a form.
  *
- * Bloomly's rule for all three: **never blame, never alarm, always offer the
+ * Mensia's rule for all three: **never blame, never alarm, always offer the
  * next move.**
  *
  *   • Empty states say what *will* be here, not what isn't. "Your garden
