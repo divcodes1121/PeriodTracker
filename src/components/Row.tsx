@@ -2,8 +2,9 @@ import { ReactNode } from 'react';
 import { View, StyleSheet, Pressable } from 'react-native';
 import Text from './Text';
 import Icon, { IconName } from './Icon';
+import IconChip, { CHIP_SIZES } from './IconChip';
 import { useTheme } from '../theme/useTheme';
-import { SPACE, RADIUS, MIN_TAP } from '../theme/tokens';
+import { SPACE, MIN_TAP } from '../theme/tokens';
 
 interface RowProps {
   label: string;
@@ -37,16 +38,17 @@ const Row = ({
   destructive,
   last,
 }: RowProps) => {
-  const { colors: c, isDark } = useTheme();
-  const tint = iconTint ?? c.textSecondary;
+  const { colors: c } = useTheme();
 
   const content = (
     <View style={styles.row}>
-      {icon && (
-        <View style={[styles.iconTile, { backgroundColor: isDark ? c.fill : `${tint}1A` }]}>
-          <Icon name={icon} size={17} color={tint} />
-        </View>
-      )}
+      {/*
+        The tile used to be built inline here with its own size, radius and
+        tint maths — one of three such copies in the app, which is why the same
+        glyph looked slightly different depending on the screen. IconChip owns
+        it now, including the light/dark tint inversion.
+      */}
+      {icon && <IconChip icon={icon} hue={iconTint} size="sm" />}
 
       <View style={styles.labels}>
         <Text variant="body" color={destructive ? '#C4566E' : undefined}>
@@ -87,7 +89,13 @@ const Row = ({
         <View
           style={[
             styles.sep,
-            { backgroundColor: c.separator, marginLeft: icon ? 30 + SPACE.md : 0 },
+            // Inset past the chip so the rule starts at the label, not the
+            // screen edge. Read from CHIP_SIZES rather than a literal 30, or
+            // resizing the chip silently leaves the separator behind.
+            {
+              backgroundColor: c.separator,
+              marginLeft: icon ? CHIP_SIZES.sm.box + SPACE.md : 0,
+            },
           ]}
         />
       )}
@@ -102,13 +110,6 @@ const styles = StyleSheet.create({
     gap: SPACE.md,
     minHeight: MIN_TAP + 6,
     paddingVertical: SPACE.sm,
-  },
-  iconTile: {
-    width: 30,
-    height: 30,
-    borderRadius: RADIUS.xs,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   labels: { flex: 1 },
   sep: { height: StyleSheet.hairlineWidth },

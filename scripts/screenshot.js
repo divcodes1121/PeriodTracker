@@ -100,12 +100,19 @@ const seed = {
   await page.screenshot({ path: `${OUT}-home.png` });
   console.log('captured', OUT);
 
-  // Navigate for real. Tabs are role="tab", matched by their visible text --
-  // an inactive tab's DOM is still mounted, so querying is not proof of view.
+  // Navigate for real -- an inactive tab's DOM is still mounted, so querying
+  // an element is not proof it is on screen.
+  //
+  // Matched on aria-label, NOT on visible text. The bar went icon-only in the
+  // revamp, so innerText is now empty for every tab and a text match silently
+  // found nothing; `tabBarAccessibilityLabel` is set precisely so this (and a
+  // screen reader) still has something stable to hold onto.
   const goTab = async (name) => {
     const ok = await page.evaluate((n) => {
       const tabs = [...document.querySelectorAll('[role="tab"]')];
-      const t = tabs.find((el) => (el.innerText || '').trim().toLowerCase().includes(n));
+      const label = (el) =>
+        `${el.getAttribute('aria-label') || ''} ${el.innerText || ''}`.trim().toLowerCase();
+      const t = tabs.find((el) => label(el).includes(n));
       if (t) { t.click(); return true; }
       return false;
     }, name);
