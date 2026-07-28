@@ -1,9 +1,12 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { NavigationContainer } from '@react-navigation/native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { useFonts } from 'expo-font';
+import { AppState } from 'react-native';
+import { authenticate } from './services/security';
+import LockScreen from './components/LockScreen';
 import { useAppStore } from './store/appStore';
 import { RootNavigator } from './navigation/RootNavigator';
 import { navigationRef } from './navigation/navRef';
@@ -15,7 +18,7 @@ import { COLORS } from './constants';
 import { FONTS, FONT_ASSETS } from './theme/tokens';
 
 export default function App() {
-  const { showOnboarding, user, hasHydrated } = useAppStore();
+  const { showOnboarding, user, hasHydrated, biometricLock } = useAppStore();
   const { colors, isDark } = useTheme();
   const recordHistory = useNavHistory((s) => s.record);
   const [introDone, setIntroDone] = useState(false);
@@ -46,6 +49,42 @@ export default function App() {
    * then reflow as Playfair arrived — and a reflow on first paint reads as a
    * bug, not as loading.
    */
+  /**
+   * The device lock.
+   *
+   * `locked` starts true and is only lowered by a successful prompt, so the
+   * failure mode of every path through here — hydration racing, a thrown
+   * native error, the effect not running — is *stays locked*. A lock whose
+   * default is open is not a lock.
+   *
+   * It re-arms when the app is backgrounded rather than only at cold start.
+   * Cold-start-only is the common mistake and it protects almost nothing:
+   * phones are handed over unlocked and apps sit in the switcher for days.
+   */
+  const [locked, setLocked] = useState(true);
+
+  const unlock = useCallback(async () => {
+    const ok = await authenticate('Unlock Mensia');
+    if (ok) setLocked(false);
+    return ok;
+  }, []);
+
+  useEffect(() => {
+    if (!biometricLock) {
+      setLocked(false);
+      return;
+    }
+    const sub = AppState.addEventListener('change', (next) => {
+      if (next === 'background') setLocked(true);
+    });
+    return () => sub.remove();
+  }, [biometricLock]);
+
+  // Prompt once, as soon as everything else is ready to be covered up.
+  useEffect(() => {
+    if (biometricLock && locked && hasHydrated) unlock();
+  }, [biometricLock, locked, hasHydrated, unlock]);
+
   const fontsReady = fontsLoaded || !!fontError;
   if (!hasHydrated || !introDone || !fontsReady) {
     // `markOnly` until the faces land, so the wordmark is never painted in the
@@ -54,6 +93,13 @@ export default function App() {
     // assets are bundled rather than fetched, this branch is usually over
     // before the word's 420ms entrance would have started anyway.
     return <SplashBloom markOnly={!fontsReady} onDone={() => setIntroDone(true)} />;
+  }
+
+  // After the splash, before the app. Rendering the navigator behind a modal
+  // would leave the content in the app switcher's snapshot, which is exactly
+  // what someone turning this on is trying to avoid.
+  if (biometricLock && locked) {
+    return <LockScreen onUnlock={unlock} />;
   }
 
   return (

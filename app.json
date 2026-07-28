@@ -101,7 +101,8 @@
           "defaultChannel": "cycle"
         }
       ],
-      "expo-asset"
+      "expo-asset",
+      "expo-sharing"
     ],
     "extra": {
       "eas": {

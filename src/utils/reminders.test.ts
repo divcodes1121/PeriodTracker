@@ -1,4 +1,4 @@
-import { buildReminders, limitReminders, daysBetween, MAX_SCHEDULED } from './reminders';
+import { buildReminders, limitReminders, daysBetween, MAX_SCHEDULED, buildDailyReminder, DAILY_HOUR } from './reminders';
 
 /**
  * These tests guard two different things.
@@ -162,5 +162,33 @@ describe('limitReminders', () => {
   it('leaves short lists alone', () => {
     expect(limitReminders(mk(2))).toHaveLength(2);
     expect(limitReminders([])).toEqual([]);
+  });
+});
+
+describe('buildDailyReminder', () => {
+  it('returns nothing when the toggle is off', () => {
+    expect(buildDailyReminder(false)).toBeNull();
+  });
+
+  it('fires in the evening, when there is something to report', () => {
+    const d = buildDailyReminder(true)!;
+    expect(d.hour).toBe(DAILY_HOUR);
+    expect(d.hour).toBeGreaterThanOrEqual(18);
+    expect(d.hour).toBeLessThan(22);
+  });
+
+  /**
+   * The garden exists so that returning is rewarded by accumulation rather
+   * than by a number that can hit zero. A daily reminder is the single most
+   * likely place for streak language to creep back in, so it is asserted
+   * against rather than left to review.
+   */
+  it('never invokes a streak, a count or a scolding', () => {
+    const d = buildDailyReminder(true)!;
+    const text = `${d.title} ${d.body}`.toLowerCase();
+    for (const banned of ['streak', 'don\u2019t break', 'dont break', 'missed', 'forgot', 'again today']) {
+      expect(text).not.toContain(banned);
+    }
+    expect(/\d/.test(text)).toBe(false);
   });
 });

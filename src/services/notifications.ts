@@ -1,6 +1,6 @@
 import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
-import { buildReminders, limitReminders, type Reminder, type ReminderInput } from '../utils/reminders';
+import { buildReminders, limitReminders, type Reminder, type ReminderInput, buildDailyReminder } from '../utils/reminders';
 
 /**
  * On-device reminders.
@@ -124,4 +124,39 @@ export async function cancelAll(): Promise<void> {
 /** Debug helper — what the OS currently holds. */
 export async function scheduled(): Promise<Notifications.NotificationRequest[]> {
   return Notifications.getAllScheduledNotificationsAsync();
+}
+
+/** Identifier for the repeating daily reminder, so it can be replaced. */
+const DAILY_ID = 'mensia-daily-log';
+
+/**
+ * Schedule (or clear) the once-a-day check-in reminder.
+ *
+ * Uses a **DAILY trigger**, not a queue of dated one-offs. The OS repeats it
+ * forever from a single scheduled notification, which is why this can exist
+ * without eating the `MAX_SCHEDULED` budget the cycle reminders live inside.
+ *
+ * Cancelled by identifier rather than through `cancelAll()`: the two schedules
+ * are independent, and turning the daily reminder off must not silently drop
+ * the period predictions, which are the reminders that actually earn their
+ * place on someone's lock screen.
+ */
+export async function syncDailyReminder(enabled: boolean): Promise<boolean> {
+  await Notifications.cancelScheduledNotificationAsync(DAILY_ID).catch(() => {});
+
+  const daily = buildDailyReminder(enabled);
+  if (!daily) return false;
+
+  await ensureChannel();
+  await Notifications.scheduleNotificationAsync({
+    identifier: DAILY_ID,
+    content: { title: daily.title, body: daily.body, sound: false },
+    trigger: {
+      type: Notifications.SchedulableTriggerInputTypes.DAILY,
+      hour: daily.hour,
+      minute: daily.minute,
+      ...(Platform.OS === 'android' ? { channelId: 'cycle' } : {}),
+    },
+  });
+  return true;
 }

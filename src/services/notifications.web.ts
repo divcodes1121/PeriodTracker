@@ -1,5 +1,5 @@
 import type { Reminder, ReminderInput } from '../utils/reminders';
-import { buildReminders, limitReminders } from '../utils/reminders';
+import { buildReminders, buildDailyReminder, limitReminders } from '../utils/reminders';
 
 /**
  * Web stand-in for the notification service.
@@ -42,4 +42,9 @@ export async function cancelAll(): Promise<void> {
 
 export async function scheduled(): Promise<unknown[]> {
   return [];
+}
+
+export async function syncDailyReminder(enabled: boolean): Promise<boolean> {
+  // Computed, never delivered — same contract as syncReminders above.
+  return buildDailyReminder(enabled) !== null ? false : false;
 }

@@ -17,6 +17,8 @@ import SettingsScreen from '../screens/SettingsScreen';
 import MoodTrackerScreen from '../screens/MoodTrackerScreen';
 import SymptomLoggerScreen from '../screens/SymptomLoggerScreen';
 import PeriodLoggerScreen from '../screens/PeriodLoggerScreen';
+import PrivacyPolicyScreen from '../screens/PrivacyPolicyScreen';
+import ProfileScreen from '../screens/ProfileScreen';
 import AIInsightsScreen from '../screens/AIInsightsScreen';
 import OnboardingScreen from '../screens/OnboardingScreen';
 import ResetScreen from '../screens/ResetScreen';
@@ -127,6 +129,11 @@ function SettingsStack() {
   return (
     <Stack.Navigator screenOptions={screenOptions}>
       <Stack.Screen name="SettingsScreen" component={SettingsScreen} />
+      {/* Both reached only from Settings, so they live in its stack rather
+          than the root — the back gesture should return you to where you
+          pressed, and the tab bar should stay put while you read a policy. */}
+      <Stack.Screen name="Profile" component={ProfileScreen} />
+      <Stack.Screen name="PrivacyPolicy" component={PrivacyPolicyScreen} />
     </Stack.Navigator>
   );
 }

@@ -98,6 +98,30 @@ interface AppStore {
 
   // Clear all data
   clearStore: () => void;
+
+  /**
+   * Sign out **without** destroying anything.
+   *
+   * There is no account and no server, so "log out" cannot mean ending a
+   * session with someone else. What it does mean here is the thing people
+   * actually want when they ask for it: hand the phone to someone, or step
+   * away from it, without also detonating a year of health records. It clears
+   * the profile and returns to onboarding; every log stays on disk, and coming
+   * back through onboarding finds the history intact.
+   *
+   * This exists precisely *because* the only other exit was "erase
+   * everything". A destructive action with no safe neighbour gets pressed by
+   * people who wanted the safe one.
+   */
+  logout: () => void;
+
+  /** Once-a-day nudge to log. Opt-in — see utils/reminders. */
+  enableDailyLog: boolean;
+  setEnableDailyLog: (on: boolean) => void;
+
+  /** Gate the UI behind the device biometric/passcode. See services/security. */
+  biometricLock: boolean;
+  setBiometricLock: (on: boolean) => void;
 }
 
 /**
@@ -268,6 +292,21 @@ export const useAppStore = create<AppStore>()(
       setHasHydrated: (hasHydrated) => set({ hasHydrated }),
 
       // Clear store
+      logout: () =>
+        set({
+          // Profile and session only. periodEntries, symptomLogs, moodEntries,
+          // careCheckIns and resetSessions are all deliberately untouched.
+          user: null,
+          isAuthenticated: false,
+          showOnboarding: true,
+        }),
+
+      enableDailyLog: false,
+      setEnableDailyLog: (enableDailyLog) => set({ enableDailyLog }),
+
+      biometricLock: false,
+      setBiometricLock: (biometricLock) => set({ biometricLock }),
+
       clearStore: () =>
         set({
           user: null,
@@ -304,6 +343,8 @@ export const useAppStore = create<AppStore>()(
         showOnboarding: state.showOnboarding,
         enableNotifications: state.enableNotifications,
         enableAIInsights: state.enableAIInsights,
+        enableDailyLog: state.enableDailyLog,
+        biometricLock: state.biometricLock,
       }),
       onRehydrateStorage: () => (state) => {
         state?.setHasHydrated(true);

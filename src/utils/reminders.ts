@@ -146,3 +146,56 @@ export const MAX_SCHEDULED = 4;
 export function limitReminders(reminders: Reminder[]): Reminder[] {
   return [...reminders].sort((a, b) => a.at.getTime() - b.at.getTime()).slice(0, MAX_SCHEDULED);
 }
+
+// ───────────────────────────────────────────────────────────────────────────
+// The daily check-in reminder
+// ───────────────────────────────────────────────────────────────────────────
+
+/**
+ * A once-a-day nudge to log, delivered on a **repeating** trigger.
+ *
+ * ── Why this is separate from `buildReminders` ────────────────────────────
+ *
+ * Everything above is a one-off scheduled against a date, and the list is
+ * deliberately capped at `MAX_SCHEDULED` because this app is not entitled to
+ * interrupt someone four times over. A daily reminder would blow straight
+ * through that ceiling if it were expressed as a queue of dated entries — 30
+ * of them a month — so it is a different mechanism: one repeating trigger the
+ * OS owns, which costs a single scheduled notification no matter how long it
+ * runs.
+ *
+ * ── Why it is opt-in and off by default ───────────────────────────────────
+ *
+ * The cycle reminders above earn their place: they say something the user
+ * cannot work out by looking at a calendar. A daily "please log" says nothing
+ * except that the app wants engagement, and on a health app about a body that
+ * is sometimes painful that is a real cost. It is here because it was asked
+ * for, it is honest about what it is, and it is one switch away from silence.
+ *
+ * ── The copy rule this obeys ──────────────────────────────────────────────
+ *
+ * It never implies a streak, never counts, and never scolds. `TodaysGarden`
+ * exists precisely so returning is rewarded by accumulation rather than by a
+ * number that can go to zero; a reminder that said "don't break your streak"
+ * would reintroduce the mechanic the garden was built to avoid.
+ */
+export interface DailyReminder {
+  /** 0-23, local time. */
+  hour: number;
+  minute: number;
+  title: string;
+  body: string;
+}
+
+/** Evening, not morning: the day has happened, so there is something to say. */
+export const DAILY_HOUR = 20;
+
+export function buildDailyReminder(enabled: boolean): DailyReminder | null {
+  if (!enabled) return null;
+  return {
+    hour: DAILY_HOUR,
+    minute: 0,
+    title: 'How was today?',
+    body: 'A moment to log how you felt. Skipping a day costs nothing.',
+  };
+}
