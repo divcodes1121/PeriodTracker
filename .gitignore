@@ -63,6 +63,9 @@ coverage/
 # Temporary files
 tmp/
 temp/
-# Local visual-check output (see scripts/screenshot.js)
-scratch-*.png
+# Local visual-check output (see scripts/screenshot.js).
+# The script names files from its first argument, so the old `scratch-*` rule
+# only caught runs that happened to be called "scratch". Ignore PNGs at the
+# repo root instead — real image assets live under assets/ and are unaffected.
+/*.png
 

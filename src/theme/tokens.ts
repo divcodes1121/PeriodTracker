@@ -31,40 +31,71 @@ import { fontScale, scale } from '../utils/responsive';
 // Type faces
 // ───────────────────────────────────────────────────────────────────────────
 
-/** Body face — the system stack. Optimised for reading at small sizes. */
-export const FONT = Platform.select({
-  ios: 'System',
-  android: 'sans-serif',
-  default:
-    '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif',
-}) as string;
+/**
+ * ── Type faces — Playfair Display + Poppins, bundled ─────────────────────────
+ *
+ * These ship with the app via `@expo-google-fonts/*` rather than resolving to
+ * whatever the OS happens to own. That closes a real gap: `FONT_DISPLAY` used
+ * to name SF Pro Rounded, which exists **on iOS only** — Android and web fell
+ * back to a plain system sans, so the brand's display voice simply did not
+ * exist on two of three platforms. Both families are SIL OFL, so bundling is
+ * free in every sense.
+ *
+ * **The trap: a bundled font does NOT respond to `fontWeight`.** Each weight is
+ * a separately-named family (`Poppins_600SemiBold`), and asking for
+ * `fontFamily: 'Poppins_400Regular'` + `fontWeight: '700'` gets you, depending
+ * on platform, either the regular face unchanged or a synthesised fake-bold
+ * that ruins the letterforms. So **every entry in `TYPE` names its exact face
+ * and never sets `fontWeight`** — the weight *is* the family. Adding a weight
+ * to the scale means adding it to `FONTS` and to the `useFonts` call in
+ * `App.tsx`, in that order.
+ *
+ * Playfair is a high-contrast transitional serif: editorial and grown-up where
+ * the old rounded direction was soft. It carries display sizes only. Poppins is
+ * geometric, even-coloured and very legible small, so it takes everything from
+ * `headline` down — a display serif at 13pt loses far more legibility than it
+ * buys personality.
+ */
+
+/** Web keeps a fallback chain so a failed fetch degrades instead of breaking. */
+const WEB_SANS = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
+const WEB_SERIF = 'Georgia, "Times New Roman", serif';
+
+const face = (family: string, webFallback: string) =>
+  Platform.select({ default: family, web: `${family}, ${webFallback}` }) as string;
 
 /**
- * Display face — headings, hero numerals, the greeting.
- *
- * Bloomly wants a *rounded* face here; roundness in the letterforms is what
- * separates "friendly" from "clinical" faster than any amount of colour. What
- * each platform can actually give us today, honestly:
- *
- *   iOS      SF Pro Rounded ships with the OS and resolves by name. Real win.
- *   Android  no rounded system face exists. `sans-serif-medium` is the closest
- *            and mostly buys optical weight, not roundness.
- *   Web      whatever rounded face the machine happens to have, then system.
- *
- * If the name fails to resolve the platform silently falls back to the system
- * face — degraded, never broken.
- *
- * **The upgrade path is one line.** Bundle a rounded family (Nunito and
- * Quicksand both suit the brand) via `expo-font`, then set this constant to its
- * family name. Nothing else in the app needs to change, because every string
- * goes through `components/Text` and every heading reads `TYPE.*`.
+ * Every face the app is allowed to use. The keys are *roles*, not weights, so
+ * a screen never reasons about numbers.
  */
-export const FONT_DISPLAY = Platform.select({
-  ios: 'SF Pro Rounded',
-  android: 'sans-serif-medium',
-  default:
-    'ui-rounded, "SF Pro Rounded", "Hiragino Maru Gothic ProN", Quicksand, Nunito, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
-}) as string;
+export const FONTS = {
+  /** Playfair 600 — display sizes that sit inside a card. */
+  displaySemi: face('PlayfairDisplay_600SemiBold', WEB_SERIF),
+  /** Playfair 700 — hero numerals and screen titles. */
+  displayBold: face('PlayfairDisplay_700Bold', WEB_SERIF),
+  regular: face('Poppins_400Regular', WEB_SANS),
+  medium: face('Poppins_500Medium', WEB_SANS),
+  semibold: face('Poppins_600SemiBold', WEB_SANS),
+  bold: face('Poppins_700Bold', WEB_SANS),
+} as const;
+
+/**
+ * The asset map handed to `useFonts`. Lives here rather than in `App.tsx` so
+ * the list of bundled faces and the list of *usable* faces cannot drift apart.
+ */
+export const FONT_ASSETS = {
+  PlayfairDisplay_600SemiBold: require('@expo-google-fonts/playfair-display/600SemiBold/PlayfairDisplay_600SemiBold.ttf'),
+  PlayfairDisplay_700Bold: require('@expo-google-fonts/playfair-display/700Bold/PlayfairDisplay_700Bold.ttf'),
+  Poppins_400Regular: require('@expo-google-fonts/poppins/400Regular/Poppins_400Regular.ttf'),
+  Poppins_500Medium: require('@expo-google-fonts/poppins/500Medium/Poppins_500Medium.ttf'),
+  Poppins_600SemiBold: require('@expo-google-fonts/poppins/600SemiBold/Poppins_600SemiBold.ttf'),
+  Poppins_700Bold: require('@expo-google-fonts/poppins/700Bold/Poppins_700Bold.ttf'),
+};
+
+/** Body face. Kept as a name because `App.tsx` hands it to the nav theme. */
+export const FONT = FONTS.regular;
+/** Display face — the default weight of it, for anything reaching past TYPE. */
+export const FONT_DISPLAY = FONTS.displayBold;
 
 // ───────────────────────────────────────────────────────────────────────────
 // Space
@@ -129,76 +160,77 @@ export const RADIUS = {
  * tired, in bed, one-handed. Tracking tightens as size grows, which is what
  * keeps a 40pt heading from looking like it has gaps in it.
  *
- * Display sizes use FONT_DISPLAY; everything from `headline` down uses FONT,
- * because a rounded face at 13pt loses more legibility than it gains warmth.
+ * `display`–`title3` are Playfair; everything from `headline` down is Poppins.
+ *
+ * **No entry sets `fontWeight`** — see the FONTS note above. The face carries
+ * the weight, and adding `fontWeight` on top would either do nothing or trigger
+ * synthetic bolding.
+ *
+ * Tracking is looser than the old scale at display sizes. The previous values
+ * were tuned for SF Pro Rounded, whose wide round bowls tolerate being pulled
+ * together; Playfair already sets tight and has serifs that need somewhere to
+ * land, so -1.4 on a 46pt line collided the numerals. Poppins is the opposite
+ * problem — geometric and wide — so the small sizes keep their negative
+ * tracking to stop body copy sprawling.
  */
 export const TYPE = {
   /** Hero numerals — the cycle day, a big stat. Nothing else. */
   display: {
-    fontFamily: FONT_DISPLAY,
+    fontFamily: FONTS.displayBold,
     fontSize: fontScale(46),
-    lineHeight: fontScale(50),
-    fontWeight: '700',
-    letterSpacing: -1.4,
+    lineHeight: fontScale(52),
+    letterSpacing: -0.8,
   } as TextStyle,
   /** Screen titles. */
   title1: {
-    fontFamily: FONT_DISPLAY,
+    fontFamily: FONTS.displayBold,
     fontSize: fontScale(33),
-    lineHeight: fontScale(40),
-    fontWeight: '700',
-    letterSpacing: -0.7,
+    lineHeight: fontScale(41),
+    letterSpacing: -0.4,
   } as TextStyle,
   /** Section heroes, phase names. */
   title2: {
-    fontFamily: FONT_DISPLAY,
+    fontFamily: FONTS.displayBold,
     fontSize: fontScale(27),
-    lineHeight: fontScale(34),
-    fontWeight: '700',
-    letterSpacing: -0.5,
+    lineHeight: fontScale(35),
+    letterSpacing: -0.25,
   } as TextStyle,
   /** Card titles that need presence, the greeting. */
   title3: {
-    fontFamily: FONT_DISPLAY,
+    fontFamily: FONTS.displaySemi,
     fontSize: fontScale(22),
-    lineHeight: fontScale(29),
-    fontWeight: '600',
-    letterSpacing: -0.35,
+    lineHeight: fontScale(30),
+    letterSpacing: -0.15,
   } as TextStyle,
   /** Card headings and list rows. */
   headline: {
-    fontFamily: FONT,
+    fontFamily: FONTS.semibold,
     fontSize: fontScale(17),
     lineHeight: fontScale(23),
-    fontWeight: '600',
     letterSpacing: -0.2,
   } as TextStyle,
   body: {
-    fontFamily: FONT,
-    fontSize: fontScale(16),
-    lineHeight: fontScale(25),
-    fontWeight: '400',
+    fontFamily: FONTS.regular,
+    fontSize: fontScale(15),
+    lineHeight: fontScale(24),
     letterSpacing: -0.1,
   } as TextStyle,
   callout: {
-    fontFamily: FONT,
-    fontSize: fontScale(15),
-    lineHeight: fontScale(22),
-    fontWeight: '400',
+    fontFamily: FONTS.regular,
+    fontSize: fontScale(14),
+    lineHeight: fontScale(21),
     letterSpacing: -0.1,
   } as TextStyle,
   subhead: {
-    fontFamily: FONT,
-    fontSize: fontScale(14),
-    lineHeight: fontScale(20),
-    fontWeight: '500',
+    fontFamily: FONTS.medium,
+    fontSize: fontScale(13),
+    lineHeight: fontScale(19),
     letterSpacing: 0,
   } as TextStyle,
   caption: {
-    fontFamily: FONT,
-    fontSize: fontScale(13),
-    lineHeight: fontScale(19),
-    fontWeight: '400',
+    fontFamily: FONTS.regular,
+    fontSize: fontScale(12),
+    lineHeight: fontScale(18),
     letterSpacing: 0,
   } as TextStyle,
   /**
@@ -207,20 +239,15 @@ export const TYPE = {
    * can do, and it costs legibility at 11pt for nothing.
    */
   overline: {
-    fontFamily: FONT,
-    fontSize: fontScale(12),
-    lineHeight: fontScale(16),
-    // 700, not 600. At 12pt on a soft pastel canvas a semibold eyebrow reads as
-    // faded body copy — there is not enough mass in the glyph for the weight to
-    // register at all. The step to bold is what makes it scan as a *heading*.
-    fontWeight: '700',
+    fontFamily: FONTS.bold,
+    fontSize: fontScale(11),
+    lineHeight: fontScale(15),
     letterSpacing: 0.5,
   } as TextStyle,
   button: {
-    fontFamily: FONT,
-    fontSize: fontScale(16),
-    lineHeight: fontScale(21),
-    fontWeight: '600',
+    fontFamily: FONTS.semibold,
+    fontSize: fontScale(15),
+    lineHeight: fontScale(20),
     letterSpacing: -0.1,
   } as TextStyle,
 };

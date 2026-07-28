@@ -88,7 +88,11 @@ const seed = {
   await page.setViewport({ width: 414, height: 896, deviceScaleFactor: 2 });
   if (DARK) await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: 'dark' }]);
 
-  await page.goto(URL, { waitUntil: 'domcontentloaded' });
+  // Both gotos need the long timeout, not just the second. The dev bundle is
+  // ~8MB and Metro can take 20s+ to serve a cold one, so the default 30s here
+  // failed while the seeded reload below (already at 120s) would have been
+  // fine — which looks exactly like a broken page rather than a slow server.
+  await page.goto(URL, { waitUntil: 'domcontentloaded', timeout: 120000 });
   await page.evaluate((s) => localStorage.setItem('period-tracker-store', s), JSON.stringify(seed));
   await page.goto(URL, { waitUntil: 'networkidle2', timeout: 120000 });
   await new Promise((r) => setTimeout(r, 6000));

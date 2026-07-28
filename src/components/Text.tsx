@@ -11,10 +11,18 @@ interface TextProps extends RNTextProps {
   /** Tabular figures — use for any number that animates or sits in a column. */
   tabular?: boolean;
   /**
-   * The theme-tuned halo (see `GLOW`). **On by default for `overline`** — the
-   * app's small headings are the one place the type scale runs out of room, so
-   * they need the extra presence, and defaulting it here is what keeps all 38
-   * of them consistent without 38 edits. Pass `glow={false}` to opt out.
+   * The theme-tuned halo (see `GLOW`). **Opt-in, and rarely worth it.**
+   *
+   * This used to default on for `overline`, because at 12pt a semibold eyebrow
+   * had no mass and faded into body copy. That was a real problem with a real
+   * cause: the weight was being *synthesised* from a system face. Now that the
+   * app bundles Poppins and an overline renders in an actual Bold cut, the
+   * mass is in the glyph — and a text shadow on top of it stops reading as
+   * presence and starts reading as a screen that is slightly out of focus,
+   * which is exactly how it looked in the first screenshot after the swap.
+   *
+   * Kept for the one case it still earns: a label over a photo or a gradient,
+   * where the background it sits on is not a flat known colour.
    */
   glow?: boolean;
   color?: string;
@@ -50,7 +58,7 @@ const Text = ({
     inherit: undefined,
   };
 
-  const lit = glow ?? variant === 'overline';
+  const lit = glow ?? false;
 
   return (
     <RNText

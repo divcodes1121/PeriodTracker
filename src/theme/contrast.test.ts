@@ -1,5 +1,16 @@
 import { lightPalette, darkPalette } from './palette';
-import { COLORS, PHASE_DEEP, PHASE_INK, PHASE_GLYPH, INK, DEEP, BLOOM, BloomHue } from '../constants';
+import {
+  COLORS,
+  PHASE_DEEP,
+  PHASE_INK,
+  PHASE_GLYPH,
+  INK,
+  DEEP,
+  BLOOM,
+  BloomHue,
+  GRADIENT,
+  HERO_RAMPS,
+} from '../constants';
 
 /**
  * WCAG AA contrast audit for the palette.
@@ -124,6 +135,35 @@ describe('dark theme contrast', () => {
 
   it('tertiary is legible as a UI element', () => {
     expect(contrast(p.textTertiary, p.card)).toBeGreaterThanOrEqual(UI);
+  });
+});
+
+describe('hero gradients carry white text at every stop', () => {
+  // A filled gradient card is the one place a contrast failure hides in plain
+  // sight: whoever picks the ramp checks the stop under the headline and never
+  // checks the other end, where the small eyebrow label actually sits. Auditing
+  // *every* stop is the only version of this check that means anything.
+  //
+  // This caught a real one: `ember` was first written as coral.deep → rose.ink
+  // because coral.deep is the better-looking orange. It measures 3.99:1 under
+  // white — a hero card whose label is unreadable.
+  it.each(HERO_RAMPS)('%s: every stop clears AA under a white label', (name) => {
+    const ramp = (GRADIENT as Record<string, string[]>)[name];
+    expect(ramp).toBeTruthy();
+    for (const stop of ramp) {
+      expect(contrast('#FFFFFF', stop)).toBeGreaterThanOrEqual(TEXT);
+    }
+  });
+
+  it('draws hero stops from deep/ink, never from a pastel', () => {
+    // The three-value system's whole point. A pastel under white text is the
+    // failure mode this palette was restructured to make impossible.
+    const pastels = new Set(Object.values(BLOOM).map((v) => v.pastel));
+    for (const name of HERO_RAMPS) {
+      for (const stop of (GRADIENT as Record<string, string[]>)[name]) {
+        expect(pastels.has(stop)).toBe(false);
+      }
+    }
   });
 });
 

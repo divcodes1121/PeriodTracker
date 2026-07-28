@@ -43,6 +43,11 @@
  * every grading decision is unit-tested rather than eyeballed on a simulator.
  */
 
+// `constants` is import-free, so pulling brand colour in here costs this module
+// nothing — it stays RN-free and node-testable, and the phase hues stop being a
+// second copy that can fall out of step with the palette.
+import { BLOOM } from '../constants';
+
 export type PhaseKey = 'menstrual' | 'follicular' | 'ovulation' | 'luteal';
 
 /** Coarse time bands. Deliberately not 24 buckets — the eye reads four. */
@@ -132,18 +137,40 @@ export function timeBand(hour: number): TimeBand {
  * the Bloom Ring. They differ because a glow sits on top of the canvas and
  * needs to out-value it, or the hero has no light of its own.
  */
+/**
+ * `rgba(r,g,b,` for a hex — the open prefix the glow strings are built from,
+ * so an alpha can be appended at the call site.
+ *
+ * This exists so `glow` can be *derived* from the same hex as `hue` instead of
+ * being a hand-typed rgba triple beside it. Those two had to agree and nothing
+ * made them; a hue could be updated while its glow kept the old channels, and
+ * the result — a halo in last season's colour — is invisible in code review.
+ */
+const rgbaPrefix = (hex: string): string => {
+  const h = hex.replace('#', '');
+  const n = parseInt(h, 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},`;
+};
+
+const phase = (hex: string, mote: MoteKind, drift: number) => ({
+  hue: hex,
+  glow: rgbaPrefix(hex),
+  mote,
+  drift,
+});
+
 const PHASE_ATMOS: Record<
   PhaseKey,
   { hue: string; glow: string; mote: MoteKind; drift: number }
 > = {
   /** Letting go. Rose, slow, petals falling. */
-  menstrual: { hue: '#F291B1', glow: 'rgba(242,145,177,', mote: 'petal', drift: 38 },
+  menstrual: phase(BLOOM.rose.pastel, 'petal', 38),
   /** New growth. Sage, brisker, pollen rising. */
-  follicular: { hue: '#6FC494', glow: 'rgba(111,196,148,', mote: 'pollen', drift: 30 },
+  follicular: phase(BLOOM.sage.pastel, 'pollen', 30),
   /** Full bloom. Gold, liveliest. */
-  ovulation: { hue: '#EFC55E', glow: 'rgba(239,197,94,', mote: 'pollen', drift: 26 },
+  ovulation: phase(BLOOM.gold.pastel, 'pollen', 26),
   /** Winding down. Lavender, slowest — luteal settles inward. */
-  luteal: { hue: '#BFA0EE', glow: 'rgba(191,160,238,', mote: 'petal', drift: 46 },
+  luteal: phase(BLOOM.lavender.pastel, 'petal', 46),
 };
 
 /**

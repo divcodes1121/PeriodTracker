@@ -63,24 +63,45 @@
  */
 export const BLOOM = {
   /** Blossom Pink — the lightest petal. Fills and illustration only. */
-  blossom: { pastel: '#F7B3CA', deep: '#C2457A', ink: '#A83E68' },
+  blossom: { pastel: '#FFB0CA', deep: '#D13275', ink: '#B43065' },
   /** Rose — the signature. Menstrual phase, primary brand mark. */
-  rose: { pastel: '#F291B1', deep: '#C2457A', ink: '#A83E68' },
+  rose: { pastel: '#FE8AB0', deep: '#D13275', ink: '#B43065' },
   /** Peach — warmth. An accent hue, deliberately NOT a phase (see below). */
-  peach: { pastel: '#F9B98D', deep: '#C0692F', ink: '#A34B34' },
+  peach: { pastel: '#FFB785', deep: '#CA621C', ink: '#AE4226' },
   /** Soft Coral — the accent that stops the palette going saccharine. */
-  coral: { pastel: '#F79079', deep: '#C86243', ink: '#A34B34' },
+  coral: { pastel: '#FF8B72', deep: '#D8552E', ink: '#AE4226' },
   /** Muted Gold — ovulation, achievements, premium. Never yellow-neon. */
-  gold: { pastel: '#EFC55E', deep: '#B08322', ink: '#7E5B0C' },
+  gold: { pastel: '#FFC025', deep: '#B6810F', ink: '#815A00' },
   /** Lavender — luteal, calm, Self-Care. */
-  lavender: { pastel: '#BFA0EE', deep: '#8A63C4', ink: '#64438F' },
+  lavender: { pastel: '#C29EF8', deep: '#8D5ED2', ink: '#673CA0' },
   /** Lilac — the palest cool. Backgrounds and tints, never a stroke. */
-  lilac: { pastel: '#DDC9F5', deep: '#8A63C4', ink: '#64438F' },
+  lilac: { pastel: '#DFC8FB', deep: '#8D5ED2', ink: '#673CA0' },
   /** Sage — new growth. The follicular phase, streaks, "you're doing fine". */
-  sage: { pastel: '#6FC494', deep: '#3A8A5E', ink: '#2E6B49' },
+  sage: { pastel: '#51C885', deep: '#2D8C58', ink: '#246D44' },
   /** Sky — hydration and sleep only. Borrowed, not brand. */
-  sky: { pastel: '#9DBEE8', deep: '#5B84BC', ink: '#3F6699' },
+  sky: { pastel: '#96BEF2', deep: '#5183C9', ink: '#3465A6' },
 } as const;
+
+/**
+ * ── Why these values and not the softer originals ───────────────────────────
+ *
+ * Every hue above was rotated up in **chroma by ×1.25 while its relative
+ * luminance was held constant**. That second half is the whole trick: the
+ * contrast ratios `contrast.test.ts` enforces are a function of luminance
+ * alone, so holding it means a hue can be made materially more vivid without
+ * moving a single ratio — pastels still clear 4.5:1 on plum and still sit
+ * *under* 4.5:1 on cream, inks still carry white, deeps still clear 3:1.
+ *
+ * The reason for the change is that four reference kits, side by side, all
+ * read more alive than this palette did. The diagnosis was not "the hues are
+ * wrong" — the garden loop is right — but that they were desaturated to a
+ * point where rose read dusty and gold read mustard against a warm canvas. The
+ * fix is chroma, not lightness: making them *brighter* would have cost the
+ * contrast guarantees and washed the pastels out on cream.
+ *
+ * ×1.35 was tried and rejected on sight — sage went acid and gold went neon,
+ * and "never yellow-neon" is a rule two lines up from here.
+ */
 
 export type BloomHue = keyof typeof BLOOM;
 
@@ -100,6 +121,25 @@ export const PAPER = {
   plumCard: '#1C161F',
   /** Plum Raised — a card on a card. */
   plumRaised: '#251E29',
+} as const;
+
+/**
+ * The **lit lip** of each hue — one step lighter than its pastel.
+ *
+ * Only three hues need one, and only as the opening stop of a gradient: a ramp
+ * that starts at the pastel and ends at the deep has no highlight, so it reads
+ * as a flat colour that happens to get darker. These are what make a petal ramp
+ * look lit from somewhere.
+ *
+ * Gold, sage and peach have their own entries because their pastels are already
+ * mid-luminance; rose and lavender borrow `blossom.pastel` and `lilac.pastel`
+ * respectively, which is what those two hues exist for. Saturated ×1.25 with
+ * luminance held, exactly like `BLOOM`.
+ */
+export const TINT = {
+  gold: '#FFD770',
+  sage: '#93E0B3',
+  peach: '#FFD5B3',
 } as const;
 
 // ───────────────────────────────────────────────────────────────────────────
@@ -159,7 +199,13 @@ export const COLORS = {
   textSecondary: '#6E5F67',
   textTertiary: '#9A8A92',
 
-  error: '#B0405C',
+  /**
+   * The one red in the app, and it stays reserved for destructive confirmation.
+   * Saturated ×1.25 alongside the brand so it does not read as a *duller* red
+   * than the rose sitting next to it — which is how a delete button stops
+   * looking like a warning.
+   */
+  error: '#BC3254',
   /** Sage. */
   success: BLOOM.sage.pastel,
   successDark: BLOOM.sage.ink,
@@ -253,41 +299,77 @@ export const GRADIENT = {
   /** The signature. Blossom falling to Rose — the brand mark, the FAB, splash. */
   bloom: [BLOOM.blossom.pastel, BLOOM.rose.pastel],
   /** Filled CTA. Deep enough that white labels clear AA across the whole ramp. */
-  bloomInk: ['#C2457A', '#A83E68'],
+  bloomInk: [BLOOM.rose.deep, BLOOM.rose.ink],
   primary: [BLOOM.blossom.pastel, BLOOM.rose.pastel],
   /** Ovulation / fertility / achievement. */
-  golden: ['#F6D98D', BLOOM.gold.pastel],
+  golden: [TINT.gold, BLOOM.gold.pastel],
   fertility: [BLOOM.lilac.pastel, BLOOM.lavender.pastel],
   /** Self-Care, meditation, Reset. */
   calm: [BLOOM.lilac.pastel, BLOOM.lavender.pastel],
   /** Growth, streaks, the garden. */
-  wellness: ['#A5DCBC', BLOOM.sage.pastel],
-  sunset: ['#FCD6B6', BLOOM.peach.pastel],
+  wellness: [TINT.sage, BLOOM.sage.pastel],
+
+  // ── Hero ramps ──────────────────────────────────────────────────────────
+  //
+  // The reference kits all lead a screen with one saturated gradient card and
+  // keep every other surface flat. That contrast is the point: a gradient is
+  // an *attention* device, so the budget is **one per screen**, the same rule
+  // `Surface` already applies to `hero`. Two gradient cards on a page and
+  // neither is the hero.
+  //
+  // **These carry white text, so every stop is drawn from `ink`/`deep`, never
+  // `pastel`** — and only from stops that clear 4.5:1 against #FFF with room
+  // to spare. `HERO_RAMPS` below is the enforcement, because the obvious
+  // mistake here is reaching for the prettier `deep` value: `coral.deep` is a
+  // lovely warm orange and lands at 3.99:1, which is a caption nobody can read
+  // on the one card the screen is built around.
+  /** Period day. Rust falling into rose — warm, close, "today is a day off". */
+  ember: [BLOOM.coral.ink, BLOOM.rose.ink],
+  /** Prediction and countdown cards. The signature ramp at label strength. */
+  heroBloom: [BLOOM.rose.deep, BLOOM.rose.ink],
+  sunset: [TINT.peach, BLOOM.peach.pastel],
   /** Cards that need to glow without shouting — 8% over whatever is beneath. */
   veil: ['rgba(255,255,255,0.70)', 'rgba(255,255,255,0.40)'],
   veilDark: ['rgba(255,255,255,0.09)', 'rgba(255,255,255,0.03)'],
 };
 
 /**
+ * The ramps that are allowed to sit under white text.
+ *
+ * Named here so `contrast.test.ts` can audit them as a set. A gradient is the
+ * one surface where a contrast bug hides easily: the eye checks the stop it
+ * lands on, and the *other* end of the ramp — often the lighter one at the top
+ * of the card, exactly where the eyebrow label sits — never gets looked at.
+ */
+export const HERO_RAMPS = ['ember', 'heroBloom', 'bloomInk'] as const;
+
+/**
  * Per-phase ramps used by the Bloom Ring sweep and phase headers. Three values
  * of one hue: light lip, body, shadow — the lighting model of a real petal.
  */
 export const PHASE_GRADIENTS: Record<string, string[]> = {
-  Menstrual: ['#F7B3CA', '#F291B1', '#C2457A'],
-  Follicular: ['#A5DCBC', '#6FC494', '#3A8A5E'],
-  Ovulation: ['#F6D98D', '#EFC55E', '#B08322'],
-  Luteal: ['#DDC9F5', '#BFA0EE', '#8A63C4'],
+  Menstrual: [BLOOM.blossom.pastel, BLOOM.rose.pastel, BLOOM.rose.deep],
+  Follicular: [TINT.sage, BLOOM.sage.pastel, BLOOM.sage.deep],
+  Ovulation: [TINT.gold, BLOOM.gold.pastel, BLOOM.gold.deep],
+  Luteal: [BLOOM.lilac.pastel, BLOOM.lavender.pastel, BLOOM.lavender.deep],
 };
 
 /**
  * Phase hues at ≥3:1 on cream — the only phase values allowed to draw a dot,
  * ring, stroke or legend swatch in light mode.
+ *
+ * **Derived from `BLOOM`, never re-typed.** These four maps used to carry
+ * literal hexes copied from the hues above, which is precisely how a phase
+ * ends up disagreeing with itself: the app has already shipped a bug where
+ * follicular moved peach → sage and a module that had its own copy of the old
+ * value kept painting peach. A copied colour is a colour that will eventually
+ * be stale, so the copy is gone.
  */
 export const PHASE_DEEP: Record<string, string> = {
-  menstrual: '#C2457A',
-  follicular: '#3A8A5E',
-  ovulation: '#B08322',
-  luteal: '#8A63C4',
+  menstrual: BLOOM.rose.deep,
+  follicular: BLOOM.sage.deep,
+  ovulation: BLOOM.gold.deep,
+  luteal: BLOOM.lavender.deep,
 };
 
 /**
@@ -295,10 +377,10 @@ export const PHASE_DEEP: Record<string, string> = {
  * label (selected calendar day, filled phase chip).
  */
 export const PHASE_INK: Record<string, string> = {
-  menstrual: '#A83E68',
-  follicular: '#2E6B49',
-  ovulation: '#7E5B0C',
-  luteal: '#64438F',
+  menstrual: BLOOM.rose.ink,
+  follicular: BLOOM.sage.ink,
+  ovulation: BLOOM.gold.ink,
+  luteal: BLOOM.lavender.ink,
 };
 
 /**
