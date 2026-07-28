@@ -167,83 +167,27 @@ export interface SafetyResult {
 }
 
 // ───────────────────────────────────────────────────────────────────────────
-// Exercises
-// ───────────────────────────────────────────────────────────────────────────
-
-export type Difficulty = 'restful' | 'gentle' | 'moderate';
-
-/**
- * A named skeleton joint. Poses are expressed as positions for these, in a
- * normalised 0–100 box, so every exercise animation is *data* rather than a
- * bespoke component. See `components/care/ExerciseFigure.tsx`.
- */
-export type Joint =
-  | 'head'
-  | 'neck'
-  | 'chest'
-  | 'hip'
-  | 'kneeL'
-  | 'ankleL'
-  | 'kneeR'
-  | 'ankleR'
-  | 'elbowL'
-  | 'handL'
-  | 'elbowR'
-  | 'handR';
-
-export type Pose = Record<Joint, [number, number]>;
-
-export interface Keyframe {
-  pose: Pose;
-  /** Milliseconds spent easing *into* this pose from the previous one. */
-  ms: number;
-  /** Breath cue held during this frame. Drives the ring and the voice line. */
-  breath: 'in' | 'out' | 'hold';
-  /** Optional on-screen cue, e.g. "lengthen through the spine". */
-  cue?: string;
-}
-
-export interface Exercise {
-  id: string;
-  title: string;
-  /** One sentence. What it is, in plain words. */
-  description: string;
-  difficulty: Difficulty;
-  /** Suggested duration in seconds. */
-  seconds: number;
-  /** Symptoms this is commonly used for. Drives matching in the engine. */
-  helps: CareSymptom[];
-  /** Plain-language benefits. Each must be defensible from `sources`. */
-  benefits: string[];
-  /** Situations to skip it. Always present — an empty array is a smell. */
-  avoidIf: string[];
-  equipment: string[];
-  /** Numbered steps. Short imperative sentences. */
-  steps: string[];
-  /** One line on breathing, spoken by the optional voice guide. */
-  breathing: string;
-  /** One safety line, always shown, never buried in a disclosure. */
-  safety: string;
-  sources: SourceId[];
-  /** The animation. Loops. */
-  frames: Keyframe[];
-}
-
-// ───────────────────────────────────────────────────────────────────────────
 // The plan
 // ───────────────────────────────────────────────────────────────────────────
 
-export type CareSectionId = 'move' | 'eat' | 'drink' | 'careFor';
+export type CareSectionId = 'eat' | 'drink' | 'careFor';
 
 export interface Suggestion {
   id: string;
   title: string;
+  /**
+   * **How much, concretely.** A weighed or countable portion and what it
+   * actually delivers — "150g cooked lentils (6 tbsp) · ~5mg iron" — so the
+   * suggestion is something a person can go and do rather than a direction to
+   * face. See the note at the top of `nutrition.ts` for the line between a
+   * food portion (fine, and what this field is for) and a supplement dose
+   * (not a call this app makes).
+   */
+  amount?: string;
   /** The "why". Always present — a suggestion without a reason is an order. */
   why: string;
   strength: Strength;
   sources: SourceId[];
-  /** Optional exercise this suggestion opens. */
-  exerciseId?: string;
   /** Brand hue key for the card. */
   hue?: string;
   /** Icon name. */
@@ -265,8 +209,6 @@ export interface CarePlan {
   safety: SafetyResult;
   /** Empty when `safety.suppressPlan` is true. */
   sections: CareSection[];
-  /** Exercises to offer, already ordered and filtered for today. */
-  exercises: Exercise[];
   /** The closing message. Warm, never performative. */
   encouragement: string;
   /** The single most important thing today, shown at the top. */

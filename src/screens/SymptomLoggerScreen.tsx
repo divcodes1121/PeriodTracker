@@ -126,7 +126,7 @@ const SymptomLoggerScreen = ({ navigation }: any) => {
             lift={gi > 0}
             style={{ marginBottom: SPACE.sm }}
           >
-            <Text variant="overline" tone="secondary" style={{ marginBottom: SPACE.lg }}>
+            <Text variant="overline" style={{ marginBottom: SPACE.lg }}>
               {g.name}
             </Text>
             <View style={styles.chips}>
@@ -155,7 +155,7 @@ const SymptomLoggerScreen = ({ navigation }: any) => {
           layout={LinearTransition.springify().damping(MOTION.springSoft.damping)}
         >
           <Surface variant="quiet" lift style={{ marginTop: SPACE.lg, marginBottom: SPACE.sm }}>
-            <Text variant="overline" tone="secondary" style={{ marginBottom: SPACE.lg }}>
+            <Text variant="overline" style={{ marginBottom: SPACE.lg }}>
               How much?
             </Text>
             {Array.from(selected.entries()).map(([type, severity]) => (
@@ -173,7 +173,7 @@ const SymptomLoggerScreen = ({ navigation }: any) => {
       {/* ── Flow ────────────────────────────────────────────────────────── */}
       <Reveal index={groups.length}>
         <Surface variant="quiet" lift style={{ marginTop: SPACE.lg, marginBottom: SPACE.xl }}>
-          <Text variant="overline" tone="secondary" style={{ marginBottom: SPACE.md }}>
+          <Text variant="overline" style={{ marginBottom: SPACE.md }}>
             Flow
           </Text>
           <Text variant="caption" tone="tertiary" style={{ marginBottom: SPACE.lg }}>

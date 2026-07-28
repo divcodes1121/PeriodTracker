@@ -79,11 +79,18 @@ interface QuickAction {
   icon: IconName;
   hue: BloomHue;
   route: string;
+  /**
+   * Which collection this tile writes to, if any. Only these two are check-ins
+   * — Insights *reads* the data back and records nothing, so it never carries a
+   * "done today" mark. Marking a destination as complete would be a lie, and a
+   * small one here teaches people not to trust the bigger marks elsewhere.
+   */
+  logs?: 'mood' | 'symptoms';
 }
 
 const QUICK_ACTIONS: QuickAction[] = [
-  { label: 'Mood', icon: 'heart', hue: 'blossom', route: 'MoodTracker' },
-  { label: 'Symptoms', icon: 'petal', hue: 'lavender', route: 'SymptomLogger' },
+  { label: 'Mood', icon: 'heart', hue: 'blossom', route: 'MoodTracker', logs: 'mood' },
+  { label: 'Symptoms', icon: 'petal', hue: 'lavender', route: 'SymptomLogger', logs: 'symptoms' },
   { label: 'Insights', icon: 'sparkles', hue: 'gold', route: 'AIInsights' },
 ];
 
@@ -223,6 +230,25 @@ const HomeScreen = ({ navigation }: any) => {
       resetSessions: resetSessions.length,
     });
   }, [periodEntries, symptomLogs, moodEntries, resetSessions]);
+
+  /**
+   * What has already been checked in today.
+   *
+   * This drives a *state*, never a score. It says "logged" when you have and
+   * stays quiet when you haven't — no counter, no streak, no percentage, and
+   * nothing that can go down. The distinction matters: a streak punishes the
+   * week someone is too unwell to open a period tracker, which is exactly the
+   * week the data would have been worth most. See the omission note above.
+   */
+  const checkedIn = useMemo(() => {
+    const today = new Date();
+    return {
+      mood: moodEntries.some((m) => isSameDay(m.timestamp, today)),
+      symptoms: symptomLogs.some((l) => isSameDay(l.date, today)),
+    };
+  }, [moodEntries, symptomLogs]);
+
+  const checkInCount = Number(checkedIn.mood) + Number(checkedIn.symptoms);
 
   /**
    * Today's Care unlocks only on logged period days. Derived from
@@ -368,10 +394,10 @@ const HomeScreen = ({ navigation }: any) => {
               style={[
                 styles.actionIcon,
                 {
-                  backgroundColor: care.unlocked
-                    ? `${BLOOM.rose.pastel}38`
-                    : isDark
-                      ? c.fill
+                  backgroundColor: isDark
+                    ? c.fill
+                    : care.unlocked
+                      ? `${BLOOM.rose.pastel}38`
                       : `${BLOOM.lilac.pastel}38`,
                 },
               ]}
@@ -379,7 +405,15 @@ const HomeScreen = ({ navigation }: any) => {
               <Icon
                 name={care.unlocked ? 'hand' : 'lock'}
                 size={19}
-                color={care.unlocked ? BLOOM.rose.ink : BLOOM.lavender.ink}
+                color={
+                  care.unlocked
+                    ? isDark
+                      ? BLOOM.rose.pastel
+                      : BLOOM.rose.ink
+                    : isDark
+                      ? BLOOM.lavender.pastel
+                      : BLOOM.lavender.ink
+                }
               />
             </View>
             <View style={{ flex: 1 }}>
@@ -397,8 +431,13 @@ const HomeScreen = ({ navigation }: any) => {
         </Surface>
       </Reveal>
 
-      {/* ── 3. Today: quiet surfaces that sit in the atmosphere ───────────── */}
-      <Text variant="overline" tone="secondary" style={styles.sectionLabel}>
+      {/* ── 3. Today: quiet surfaces that sit in the atmosphere ─────────────
+          Section labels run at full ink, not secondary. A standalone heading
+          is the thing you navigate the page by; greying it puts it *behind*
+          the body copy it introduces, which is backwards. Overlines that label
+          content *inside* a card stay secondary — there the card's own text is
+          the point. */}
+      <Text variant="overline" style={styles.sectionLabel}>
         Today
       </Text>
 
@@ -413,8 +452,13 @@ const HomeScreen = ({ navigation }: any) => {
           style={styles.tendCard}
         >
           <View style={styles.insightHead}>
-            <View style={[styles.tinyIcon, { backgroundColor: `${BLOOM.gold.pastel}2E` }]}>
-              <Icon name="sparkles" size={15} color={BLOOM.gold.ink} />
+            <View
+              style={[
+                styles.tinyIcon,
+                { backgroundColor: isDark ? c.fill : `${BLOOM.gold.pastel}2E` },
+              ]}
+            >
+              <Icon name="sparkles" size={15} color={isDark ? BLOOM.gold.pastel : BLOOM.gold.ink} />
             </View>
             <Text variant="overline" tone="secondary" style={{ flex: 1 }}>
               Insight
@@ -438,8 +482,13 @@ const HomeScreen = ({ navigation }: any) => {
           style={styles.tendCard}
         >
           <View style={styles.resetRow}>
-            <View style={[styles.actionIcon, { backgroundColor: `${BLOOM.lavender.pastel}2E` }]}>
-              <Icon name="wind" size={19} color={BLOOM.lavender.ink} />
+            <View
+              style={[
+                styles.actionIcon,
+                { backgroundColor: isDark ? c.fill : `${BLOOM.lavender.pastel}2E` },
+              ]}
+            >
+              <Icon name="wind" size={19} color={isDark ? BLOOM.lavender.pastel : BLOOM.lavender.ink} />
             </View>
             <View style={{ flex: 1 }}>
               <Text variant="headline">Need a moment?</Text>
@@ -452,27 +501,89 @@ const HomeScreen = ({ navigation }: any) => {
         </Surface>
       </Reveal>
 
+      {/* ── Daily check-in ────────────────────────────────────────────────
+          The grid had no heading, so three unlabelled tiles read as navigation
+          rather than as an invitation. Naming the cluster and saying what the
+          logging is *for* is the whole change: people check in when they can
+          see where it goes, and every entry here is what Analytics has to work
+          with next month.
+
+          Deliberately NOT called a daily login. "Login" means signing in, and
+          this app has no account to sign into — but more importantly a login
+          reward is a streak with a friendlier name, and a streak is the one
+          mechanic this screen is built to avoid. */}
       <Reveal index={6}>
+        <View style={styles.checkInHead}>
+          <View style={{ flex: 1 }}>
+            <Text variant="overline">Daily check-in</Text>
+            <Text variant="caption" tone="secondary" style={{ marginTop: 2 }}>
+              {checkInCount === 2
+                ? 'Both logged today — this is what sharpens next month.'
+                : checkInCount === 1
+                  ? 'One down. Every entry feeds your analytics.'
+                  : 'A minute today is what makes the analytics real.'}
+            </Text>
+          </View>
+          {checkInCount > 0 && (
+            <View style={[styles.checkInTally, { backgroundColor: c.fill }]}>
+              <Icon
+                name="check"
+                size={13}
+                color={isDark ? BLOOM.sage.pastel : BLOOM.sage.deep}
+              />
+              <Text variant="caption" tone="secondary" tabular>
+                {checkInCount}/2
+              </Text>
+            </View>
+          )}
+        </View>
+
         <View style={styles.actions}>
           {QUICK_ACTIONS.map((a) => {
             const tone = BLOOM[a.hue];
+            const done = a.logs ? checkedIn[a.logs] : false;
             return (
               <Surface
                 key={a.label}
                 variant="quiet"
                 onPress={() => navigation.navigate(a.route)}
-                accessibilityLabel={`Log ${a.label}`}
+                accessibilityLabel={
+                  a.logs
+                    ? `Log ${a.label}${done ? ', logged today' : ''}`
+                    : `Open ${a.label}`
+                }
                 padded={false}
                 style={styles.action}
               >
                 <View style={styles.actionInner}>
-                  <View
-                    style={[
-                      styles.actionIcon,
-                      { backgroundColor: isDark ? c.fill : `${tone.pastel}33` },
-                    ]}
-                  >
-                    <Icon name={a.icon} size={19} color={isDark ? tone.pastel : tone.ink} />
+                  <View>
+                    <View
+                      style={[
+                        styles.actionIcon,
+                        { backgroundColor: isDark ? c.fill : `${tone.pastel}33` },
+                      ]}
+                    >
+                      <Icon name={a.icon} size={19} color={isDark ? tone.pastel : tone.ink} />
+                    </View>
+
+                    {/* Logged today. A quiet tick on the chip — the reward for
+                        checking in is seeing it land, not a number going up.
+                        Anchored to the chip rather than the tile corner: the
+                        tiles are narrow, and a corner badge collides with the
+                        chip at exactly the width three-across produces. */}
+                    {done && (
+                      <View
+                        style={[
+                          styles.actionDone,
+                          {
+                            backgroundColor: isDark ? BLOOM.sage.deep : BLOOM.sage.pastel,
+                            borderColor: c.card,
+                          },
+                        ]}
+                      >
+                        <Icon name="check" size={10} color={isDark ? c.text : BLOOM.sage.ink} />
+                      </View>
+                    )}
                   </View>
                   <Text variant="subhead">{a.label}</Text>
                 </View>
@@ -485,7 +596,7 @@ const HomeScreen = ({ navigation }: any) => {
       {/* ── 4. The garden. Last, unhurried, no score. ─────────────────────── */}
       <Reveal index={7}>
         <View style={styles.gardenBlock}>
-          <Text variant="overline" tone="secondary" style={{ marginBottom: SPACE.md }}>
+          <Text variant="overline" style={{ marginBottom: SPACE.md }}>
             Your garden
           </Text>
           <TodaysGarden logs={gardenLogs} />
@@ -576,8 +687,37 @@ const styles = StyleSheet.create({
 
   resetRow: { flexDirection: 'row', alignItems: 'center', gap: SPACE.md },
 
+  // SPACE.h2 above: this is its own cluster, not another card in the Today
+  // stack. SPACE.md below: the heading and its tiles are one object.
+  checkInHead: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    gap: SPACE.sm,
+    marginTop: SPACE.h2,
+    marginBottom: SPACE.md,
+  },
+  checkInTally: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACE.xs,
+    paddingHorizontal: SPACE.sm,
+    paddingVertical: 3,
+    borderRadius: RADIUS.pill,
+  },
+
   actions: { flexDirection: 'row', gap: SPACE.sm },
   action: { flex: 1 },
+  actionDone: {
+    position: 'absolute',
+    top: -3,
+    right: -5,
+    width: 17,
+    height: 17,
+    borderRadius: 9,
+    borderWidth: 1.5,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   actionInner: {
     minHeight: MIN_TAP_COMFORT + 38,
     paddingVertical: SPACE.lg,

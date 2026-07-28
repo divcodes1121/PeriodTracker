@@ -86,17 +86,17 @@ caught understating is worse than a higher rating.
       sets. **Take these from a real build on a real device**, not the browser
       preview.
 - [ ] **Feature graphic** (Play, 1024×500).
-- [ ] **App icon** — already in `assets/`.
+- [x] **App icon** — 1024x1024 in `assets/images/`, plus an adaptive icon.
 - [ ] **Developer accounts** — Play $25 one-time, Apple $99/year.
 
 ## Decide before first publish — these are permanent
 
-- [ ] **Android package name** is currently `com.periodtracker.app`. It cannot
-      be changed after publishing; a new one is a new app with no reviews and
-      no installs.
-- [ ] **iOS bundle identifier** is `com.periodtracker.app`. Same warning.
-- [ ] **App name** — "Period Tracker" is extremely generic and will be hard to
-      find in search. Worth reconsidering before launch rather than after.
+- [x] **Android package name** is `com.bloomly.app`. It cannot be changed
+      after publishing; a new one is a new app with no reviews and no
+      installs. Locked in.
+- [x] **iOS bundle identifier** is `com.bloomly.app`. Same warning. Locked in.
+- [x] **App name** is "Bloomly" — distinctive and searchable, unlike the
+      generic working title it replaced.
 
 ## Signing keys — protect these
 

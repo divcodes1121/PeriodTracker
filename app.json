@@ -7,7 +7,7 @@
     "icon": "./assets/images/bloomly-icon.png",
     "scheme": "bloomly",
     "userInterfaceStyle": "automatic",
-    "description": "An AI-powered menstrual health companion that combines cycle tracking, wellness insights, mood prediction, and beautifully crafted interactions.",
+    "description": "A private period tracker that keeps your cycle data on your phone. No account, no servers, no analytics. Evidence-based wellness suggestions with every source named.",
     "platforms": [
       "ios",
       "android",

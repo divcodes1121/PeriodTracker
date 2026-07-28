@@ -98,17 +98,24 @@ npm start -- --reset-cache
 - [ ] Test on Android device
 - [ ] Test web version
 
-### Phase 2: Firebase Setup (Optional - Week 2-3)
-```bash
-# 1. Create Firebase project
-# https://firebase.google.com
+### Phase 2: Backend (Optional — deliberately deferred)
 
-# 2. Install Firebase modules
-npm install firebase
+**Not Firebase.** All three Firebase packages were removed from this project.
+They were doubly dead: nothing imported them, and unused *native* modules are
+autolinked into the binary regardless of tree-shaking — Firestore alone drags
+in gRPC, leveldb and protobuf.
 
-# 3. Add config to src/services/firebase.ts
-# 4. Enable Firestore & Authentication
-# 5. Set up security rules
+The plan is **Supabase** (Postgres + row-level security), chosen over Firebase
+for the privacy story this app is built on.
+
+It is deferred on purpose. Local-only is the selling point, and there is no
+point syncing until the on-device data model settles. When it is time:
+
+```
+1. Supabase project + schema
+2. Row-level security policies (per-user isolation is the whole point)
+3. Opt-in sync — local-only must remain a supported mode
+4. Account deletion in-app (an App Store requirement once accounts exist)
 ```
 
 ### Phase 3: App Store Submission (Week 3-4)
@@ -204,13 +211,16 @@ PeriodTracker/
 │   │   └── index.ts
 │   ├── navigation/             # Navigation setup
 │   │   └── RootNavigator.tsx
-│   └── services/               # API & Firebase
+│   ├── care/                   # Today's Care (evidence, safety, exercises)
+│   ├── escapes/                # Tiny Escapes
+│   └── services/               # (empty — notifications go here)
+├── pipeline/                   # 3D exercise figure render pipeline
 ├── app.json                    # Expo config
+├── eas.json                    # EAS build profiles
 ├── package.json                # Dependencies
 ├── tsconfig.json               # TypeScript config
-├── README_COMPLETE.md          # Full documentation
-├── QUICKSTART.md               # Quick start guide
-└── FEATURES.md                 # Feature list
+├── CLAUDE.md                   # Architecture + reasoning (start here)
+└── README.md                   # Front door
 ```
 
 ---
@@ -356,9 +366,13 @@ health, tracking, women, wellness, AI
 ## 🔗 Resources & Links
 
 ### Documentation
-- [README_COMPLETE.md](./README_COMPLETE.md) - Full docs
-- [QUICKSTART.md](./QUICKSTART.md) - Quick start
-- [FEATURES.md](./FEATURES.md) - Feature list
+- [CLAUDE.md](./CLAUDE.md) — architecture, conventions, and the reasoning
+  behind decisions that look odd. **Start here.**
+- [README.md](./README.md) — setup and project layout
+- [docs/BLOOMLY-DESIGN.md](./docs/BLOOMLY-DESIGN.md) — the design system
+- [pipeline/README.md](./pipeline/README.md) — 3D exercise figure
+- [PRIVACY.md](./PRIVACY.md) — privacy posture, data-safety answers
+- [STORE_SUBMISSION.md](./STORE_SUBMISSION.md) — submission checklist
 
 ### Tools & Services
 - [Expo Docs](https://docs.expo.dev)

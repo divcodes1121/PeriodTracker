@@ -62,6 +62,11 @@ interface ChipProps {
   style?: StyleProp<ViewStyle>;
 }
 
+/** Petal geometry, and the frame derived from it. Tip reaches `cy + ry`. */
+const PETAL_CY = 30;
+const PETAL_RY = 28;
+const REACH = PETAL_CY + PETAL_RY + 3; // +3 for antialiasing at the tip
+
 /** The three petals that open behind a selected chip's icon. */
 function ChipBloom({ open, color, size }: { open: SharedValue<number>; color: string; size: number }) {
   const style = useAnimatedStyle(() => ({
@@ -74,15 +79,21 @@ function ChipBloom({ open, color, size }: { open: SharedValue<number>; color: st
 
   return (
     <Animated.View style={[StyleSheet.absoluteFill, style]} pointerEvents="none">
-      <Svg width={size} height={size} viewBox="0 0 100 100">
+      {/* viewBox is derived, not `0 0 100 100`.
+          A petal centred at cy=-30 with ry=28 reaches 58 units from the middle,
+          and a 100-unit box centred at 50 offers 50 — so every petal tip was
+          shaved flat against the frame. See the note in SplashBloom; this is
+          the same mistake, and it is easy to make because the numbers look
+          modest until you add them. */}
+      <Svg width={size} height={size} viewBox={`${50 - REACH} ${50 - REACH} ${2 * REACH} ${2 * REACH}`}>
         <G transform="translate(50 50)">
           {[0, 120, 240].map((a) => (
             <Ellipse
               key={a}
               cx={0}
-              cy={-30}
+              cy={-PETAL_CY}
               rx={17}
-              ry={28}
+              ry={PETAL_RY}
               fill={color}
               opacity={0.5}
               transform={`rotate(${a})`}

@@ -46,11 +46,41 @@ import { MOTION, SPACE } from '../theme/tokens';
  * Reduced motion renders the open flower immediately, still with the fade.
  */
 
+/**
+ * Three petal rings, outermost first.
+ *
+ * `count` and `rx` are tuned together so each ring's petals **just overlap**
+ * their neighbours. Too few or too narrow and the gaps between them dominate:
+ * the eye follows the tips and reads a star, not a bloom. The silhouette has
+ * to close for this to look like a flower at all.
+ */
 const RINGS = [
-  { count: 8, ry: 0.42, rx: 0.15, tilt: 0, delay: 0, hue: BLOOM.blossom.pastel, op: 0.75 },
-  { count: 6, ry: 0.33, rx: 0.13, tilt: 24, delay: 120, hue: BLOOM.rose.pastel, op: 0.9 },
-  { count: 5, ry: 0.22, rx: 0.1, tilt: 50, delay: 240, hue: BLOOM.rose.deep, op: 0.85 },
+  { count: 10, ry: 0.42, rx: 0.19, tilt: 0, delay: 0, hue: BLOOM.blossom.pastel, op: 0.75 },
+  { count: 8, ry: 0.33, rx: 0.17, tilt: 22, delay: 120, hue: BLOOM.rose.pastel, op: 0.9 },
+  { count: 6, ry: 0.22, rx: 0.13, tilt: 44, delay: 240, hue: BLOOM.rose.deep, op: 0.85 },
 ];
+
+/**
+ * How far the outermost petal tip reaches from the centre, in viewBox units.
+ *
+ * ── The bug this constant exists to prevent ───────────────────────────────
+ *
+ * A petal is an ellipse centred at `cy = -ry·S` with vertical radius `ry·S`,
+ * so it spans from the centre out to **`2·ry·S`** — twice the number in the
+ * ring table. The outer ring's 0.42 therefore reaches **84 units**, and the
+ * viewBox was `0 0 100 100` with the flower centred at 50, leaving only 50.
+ *
+ * Every outer petal was cut off a third of the way along its length, flat
+ * against the edge of the frame. That is what made the mark read as a spiky
+ * star rather than a flower: a circular silhouette needs its tips, and those
+ * were the missing part.
+ *
+ * So the viewBox is derived from the geometry rather than assumed. Change a
+ * ring's `ry` and the frame follows it.
+ */
+const REACH = Math.max(...RINGS.map((r) => 2 * r.ry)) * 100;
+/** A little air so antialiasing at the tip is never shaved. */
+const PAD = 4;
 
 interface SplashBloomProps {
   /** Fired once the intro has finished. The caller may already be ready. */
@@ -78,7 +108,14 @@ const SplashBloom = ({ onDone, markOnly = false, size = 190 }: SplashBloomProps)
     }
     open.value = withTiming(
       1,
-      { duration: MOTION.bloom, easing: Easing.bezier(0.16, 1, 0.3, 1) },
+      {
+        duration: MOTION.bloom,
+        // Softer than the expo-out this used (0.16, 1, 0.3, 1). That curve
+        // spends almost all its travel in the first fifth and then crawls,
+        // which on a shape that is *also* scaling and rotating reads as a
+        // snap followed by a drift rather than one continuous opening.
+        easing: Easing.bezier(0.25, 0.9, 0.35, 1),
+      },
       (done) => {
         'worklet';
         // Only signal on a real completion, never on an interruption — a
@@ -135,7 +172,11 @@ const SplashBloom = ({ onDone, markOnly = false, size = 190 }: SplashBloomProps)
       />
 
       <Animated.View style={flower}>
-        <Svg width={size} height={size} viewBox={`0 0 ${S} ${S}`}>
+        <Svg
+          width={size}
+          height={size}
+          viewBox={`${50 - REACH - PAD} ${50 - REACH - PAD} ${2 * (REACH + PAD)} ${2 * (REACH + PAD)}`}
+        >
           {RINGS.map((ring, ri) => (
             <G key={ri} transform={`translate(50 50) rotate(${ring.tilt})`}>
               {Array.from({ length: ring.count }, (_, i) => (

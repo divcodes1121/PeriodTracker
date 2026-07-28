@@ -201,6 +201,15 @@ const MoodBloom = ({
   }));
 
   const S = 100;
+
+  /**
+   * Furthest any petal tip reaches from the centre, across every mood.
+   *
+   * Derived from the same numbers the petals are drawn with, so adding a mood
+   * with longer petals widens the frame automatically instead of silently
+   * cropping it. `1.12` is the droop multiplier the hanging moods apply to cy.
+   */
+  const PETAL_REACH = 34 * 1.12 + 30 * Math.max(...Object.values(FACES).map((f) => f.petal.ry)) + 3;
   const petalFill = hue.pastel;
   const petalRim = hue.deep;
   // Ink for the face. On a pastel petal the features need real contrast or the
@@ -218,7 +227,20 @@ const MoodBloom = ({
         ]}
       />
       <Animated.View style={bloomStyle}>
-        <Svg width={size} height={size} viewBox={`0 0 ${S} ${S}`}>
+        {/* The frame is wider than the 0–100 drawing space, because the petals
+            leave it. A petal at cy=-34 with ry up to 30×0.72 reaches ~56 from
+            the middle — ~60 on the drooping moods, which hang further — while
+            a 100-unit box centred at 50 offers 50. Every mood was losing the
+            ends of its petals, and the drooping ones lost most.
+
+            Expanded rather than re-centred on purpose: the face, cheeks and
+            eyes are all positioned in absolute 0–100 coordinates, so moving
+            the origin would mean re-deriving every feature for no gain. */}
+        <Svg
+          width={size}
+          height={size}
+          viewBox={`${50 - PETAL_REACH} ${50 - PETAL_REACH} ${2 * PETAL_REACH} ${2 * PETAL_REACH}`}
+        >
           {/* Petals. Shape carries the feeling; colour merely agrees with it. */}
           <G transform="translate(50 50)">
             {Array.from({ length: face.petal.count }, (_, i) => {

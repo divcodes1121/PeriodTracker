@@ -271,7 +271,7 @@ const CalendarScreen = () => {
             </Text>
 
             <View style={[styles.recs, { borderTopColor: c.separator }]}>
-              <Text variant="overline" tone="secondary" style={{ marginBottom: SPACE.md }}>
+              <Text variant="overline" style={{ marginBottom: SPACE.md }}>
                 Suggestions
               </Text>
               {getPhaseRecommendations(selectedInfo.phase?.name ?? null).map((rec) => (

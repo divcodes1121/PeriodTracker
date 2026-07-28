@@ -210,8 +210,11 @@ export const TYPE = {
     fontFamily: FONT,
     fontSize: fontScale(12),
     lineHeight: fontScale(16),
-    fontWeight: '600',
-    letterSpacing: 0.4,
+    // 700, not 600. At 12pt on a soft pastel canvas a semibold eyebrow reads as
+    // faded body copy — there is not enough mass in the glyph for the weight to
+    // register at all. The step to bold is what makes it scan as a *heading*.
+    fontWeight: '700',
+    letterSpacing: 0.5,
   } as TextStyle,
   button: {
     fontFamily: FONT,
@@ -277,6 +280,41 @@ export const SHADOW_DARK = {
   lg: { ...shadow(20, 48, 0.6, 14), shadowColor: '#000' },
   xl: { ...shadow(28, 64, 0.68, 20), shadowColor: '#000' },
   none: {} as ViewStyle,
+};
+
+// ───────────────────────────────────────────────────────────────────────────
+// Text glow
+// ───────────────────────────────────────────────────────────────────────────
+
+/**
+ * The halo behind a small heading. **The two themes need opposite treatments,
+ * and using one for both is the whole trap here.**
+ *
+ * On plum ink a glow is literal: a warm near-white bloom spreads off the glyph,
+ * the label gains apparent weight, and it lifts off the canvas. Do the same
+ * thing on the light theme and *nothing happens* — a white halo on warm white
+ * is invisible, so the label stays exactly as faint as it was while the code
+ * looks like it did something.
+ *
+ * So light mode gets the inverse: a tight plum shadow, the same warm `#7A4356`
+ * the card shadows use, which darkens the glyph's edge and separates it from
+ * blush. Same intent — more presence — reached from the other side.
+ *
+ * Radii stay small. A wide blur on 12pt text smears the counters and *costs*
+ * legibility, which would defeat the point; this is edge definition, not a
+ * neon sign.
+ */
+export const GLOW = {
+  light: {
+    textShadowColor: 'rgba(122,67,86,0.22)',
+    textShadowOffset: { width: 0, height: 0.5 },
+    textShadowRadius: 2.5,
+  } as TextStyle,
+  dark: {
+    textShadowColor: 'rgba(255,238,246,0.38)',
+    textShadowOffset: { width: 0, height: 0 },
+    textShadowRadius: 6,
+  } as TextStyle,
 };
 
 // ───────────────────────────────────────────────────────────────────────────

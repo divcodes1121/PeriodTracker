@@ -113,7 +113,7 @@ const PeriodLoggerScreen = ({ navigation }: any) => {
       {/* Flow */}
       <Reveal index={1}>
         <Surface style={{ marginBottom: SPACE.xl }}>
-          <Text variant="overline" tone="secondary" style={{ marginBottom: SPACE.lg }}>
+          <Text variant="overline" style={{ marginBottom: SPACE.lg }}>
             Flow
           </Text>
           <View style={styles.pills}>
@@ -138,7 +138,7 @@ const PeriodLoggerScreen = ({ navigation }: any) => {
 
       {/* History */}
       <Reveal index={3}>
-        <Text variant="overline" tone="secondary" style={styles.historyLabel}>
+        <Text variant="overline" style={styles.historyLabel}>
           History
         </Text>
         <Surface>

@@ -866,7 +866,7 @@ automatically, so a new hue is audited the moment it exists.
 ### Verify
 ```bash
 npm run typecheck                          # tsc --noEmit, must be clean
-npm test                                   # 244 tests
+npm test                                   # 320 tests
 EXPO_ROUTER_DISABLE_RN_NAVIGATION_CHECK=1 npx expo start --web --port 8082
 node scripts/screenshot.js scratch [dark]   # seeded visual check
 ```

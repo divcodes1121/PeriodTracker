@@ -1,4 +1,3 @@
-import { EXERCISES } from './exercises';
 import { DRINKS, FOODS, SELF_CARE, CareItem } from './nutrition';
 import { triage } from './safety';
 import {
@@ -8,7 +7,6 @@ import {
   CareSymptom,
   CheckIn,
   ENERGY_RANK,
-  Exercise,
   FLOW_RANK,
   PAIN_RANK,
   SLEEP_RANK,
@@ -51,122 +49,6 @@ import {
 // ───────────────────────────────────────────────────────────────────────────
 // Difficulty ceiling — rule 2, in one table
 // ───────────────────────────────────────────────────────────────────────────
-
-const DIFFICULTY_RANK = { restful: 0, gentle: 1, moderate: 2 } as const;
-
-/**
- * The hardest thing Bloomly will offer, given how the day is going.
- *
- * Pain sets the ceiling; very low energy and very poor sleep can each lower it
- * further but never raise it. The ceiling is a *maximum*, not a target — a
- * restful option is always in the list even on a good day, because sometimes
- * the right answer to "how are you" is "lying down".
- */
-export function difficultyCeiling(c: {
-  pain: CheckIn['pain'];
-  energy: CheckIn['energy'];
-  sleep: CheckIn['sleep'];
-  flow: CheckIn['flow'];
-}): 'restful' | 'gentle' | 'moderate' {
-  // Severe pain: nothing above restful. No exceptions, no combinations.
-  if (c.pain === 'severe') return 'restful';
-
-  let ceiling: 'restful' | 'gentle' | 'moderate' =
-    c.pain === 'moderate' ? 'gentle' : 'moderate';
-
-  // Running on empty lowers it a step. A "moderate" suggestion to someone who
-  // slept two hours reads as a demand.
-  if (ENERGY_RANK[c.energy] <= ENERGY_RANK.veryLow) ceiling = 'restful';
-  else if (ENERGY_RANK[c.energy] <= ENERGY_RANK.low && ceiling === 'moderate') ceiling = 'gentle';
-
-  if (SLEEP_RANK[c.sleep] <= SLEEP_RANK.veryPoor && ceiling === 'moderate') ceiling = 'gentle';
-
-  // Very heavy flow: keep it restful. Not because movement is unsafe, but
-  // because the practical reality of a very heavy day makes anything else an
-  // unhelpful suggestion.
-  if (FLOW_RANK[c.flow] >= FLOW_RANK.veryHeavy) ceiling = 'restful';
-
-  return ceiling;
-}
-
-/**
- * Notes that should quietly lower the ceiling.
- *
- * Deliberately one-directional and deliberately dumb: notes can make the plan
- * gentler, never harder. Someone typing "exams" or "long shift" gets a lighter
- * day; nobody typing "feeling great" gets talked into a back-bend.
- */
-const TIRING_CONTEXT = /\b(exam|exams|deadline|travel|travell?ing|flight|long day|long shift|night shift|didn'?t sleep|no sleep|work trip|moving house)\b/i;
-
-export function notesLowerIntensity(notes: string | undefined): boolean {
-  return TIRING_CONTEXT.test(notes ?? '');
-}
-
-// ───────────────────────────────────────────────────────────────────────────
-// Move
-// ───────────────────────────────────────────────────────────────────────────
-
-/**
- * Pick today's movement.
- *
- * Scoring rather than filtering, so an exercise that helps two of today's
- * symptoms outranks one that helps one — and so the list degrades gracefully
- * when nothing matches instead of coming back empty.
- */
-export function pickExercises(c: {
-  pain: CheckIn['pain'];
-  energy: CheckIn['energy'];
-  sleep: CheckIn['sleep'];
-  flow: CheckIn['flow'];
-  symptoms: CareSymptom[];
-  moods: CareMood[];
-  notes?: string;
-  limit?: number;
-}): Exercise[] {
-  let ceiling = difficultyCeiling(c);
-  if (notesLowerIntensity(c.notes) && ceiling === 'moderate') ceiling = 'gentle';
-
-  const max = DIFFICULTY_RANK[ceiling];
-  const symptoms = new Set(c.symptoms);
-  const moods = new Set(c.moods);
-
-  // Migraine excludes anything that puts the head below the heart. The library
-  // states this in `avoidIf`; this is where that field earns its keep.
-  const migraine = symptoms.has('migraine') || symptoms.has('headache');
-
-  const scored = EXERCISES.filter((e) => DIFFICULTY_RANK[e.difficulty] <= max)
-    .filter((e) => {
-      if (!migraine) return true;
-      return !/head below|throb|dizz|invers/i.test(e.avoidIf.join(' '));
-    })
-    .map((e) => {
-      let score = 0;
-      for (const s of e.helps) if (symptoms.has(s)) score += 3;
-      // An anxious or overwhelmed day biases toward breath work, which ACOG
-      // lists among the things that help people cope.
-      if ((moods.has('anxious') || moods.has('overwhelmed') || moods.has('stressed')) &&
-        /breath/i.test(`${e.id} ${e.title}`)) {
-        score += 4;
-      }
-      // On a low-energy day, shorter is kinder.
-      if (ENERGY_RANK[c.energy] <= ENERGY_RANK.low && e.seconds <= 90) score += 1;
-      // Restful options float up as pain rises.
-      if (PAIN_RANK[c.pain] >= PAIN_RANK.moderate && e.difficulty === 'restful') score += 2;
-      return { e, score };
-    })
-    .sort((a, b) => b.score - a.score || a.e.seconds - b.e.seconds);
-
-  const limit = c.limit ?? 4;
-  const out = scored.slice(0, limit).map((s) => s.e);
-
-  // Always include at least one genuinely restful option, whatever the scores
-  // said. There must always be a version of today's plan that requires nothing.
-  if (!out.some((e) => e.difficulty === 'restful')) {
-    const rest = EXERCISES.find((e) => e.difficulty === 'restful' && !out.includes(e));
-    if (rest) out[out.length - 1] = rest;
-  }
-  return out;
-}
 
 // ───────────────────────────────────────────────────────────────────────────
 // Eat / drink / care
@@ -217,6 +99,7 @@ function toSuggestions(items: CareItem[]): Suggestion[] {
   return items.map((i) => ({
     id: i.id,
     title: i.title,
+    amount: i.amount,
     why: i.why,
     strength: i.strength,
     sources: i.sources,
@@ -293,10 +176,6 @@ function encouragementFor(c: CheckIn): string {
 }
 
 const SECTION_LEADS = {
-  move: (rest: boolean) =>
-    rest
-      ? 'Nothing here needs effort. Rest is a legitimate answer.'
-      : 'Small and gentle. Stop whenever you like.',
   eat: 'Nothing off-limits, just a few things that tend to help.',
   drink: 'Warm things, mostly.',
   careFor: 'The unglamorous ones that actually work.',
@@ -316,39 +195,20 @@ const SECTION_LEADS = {
 export function buildCarePlan(checkIn: CheckIn): CarePlan {
   const safety = triage(checkIn);
 
-  // The structural rule. At emergency there is no plan, no exercises and no
-  // encouragement — only the notice. Anything else competes with it.
+  // The structural rule. At emergency there is no plan and no encouragement —
+  // only the notice. Anything else competes with it.
   if (safety.suppressPlan) {
     return {
       checkInId: checkIn.id,
       date: checkIn.date,
       safety,
       sections: [],
-      exercises: [],
       encouragement: '',
       focus: '',
     };
   }
 
   const symptoms = new Set(checkIn.symptoms);
-  const exercises = pickExercises(checkIn);
-  const restOnly = exercises.every((e) => e.difficulty === 'restful');
-
-  const move: CareSection = {
-    id: 'move',
-    title: 'Move',
-    lead: SECTION_LEADS.move(restOnly),
-    items: exercises.map<Suggestion>((e) => ({
-      id: e.id,
-      title: e.title,
-      why: e.benefits[0],
-      strength: 'moderate',
-      sources: e.sources,
-      exerciseId: e.id,
-      icon: 'breathe',
-      hue: e.difficulty === 'restful' ? 'lavender' : 'sage',
-    })),
-  };
 
   const eat: CareSection = {
     id: 'eat',
@@ -375,8 +235,7 @@ export function buildCarePlan(checkIn: CheckIn): CarePlan {
     checkInId: checkIn.id,
     date: checkIn.date,
     safety,
-    sections: [move, eat, drink, careFor],
-    exercises,
+    sections: [eat, drink, careFor],
     encouragement: encouragementFor(checkIn),
     focus: focusFor(checkIn),
   };

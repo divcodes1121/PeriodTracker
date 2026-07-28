@@ -27,7 +27,7 @@ const ResetScreen = ({ navigation }: any) => {
   return (
     <Screen title="Reset" subtitle="Tiny escapes for heavy moments">
       <Reveal index={0}>
-        <Text variant="overline" tone="secondary" style={styles.lenLabel}>
+        <Text variant="overline" style={styles.lenLabel}>
           How long
         </Text>
         <View style={styles.durations}>

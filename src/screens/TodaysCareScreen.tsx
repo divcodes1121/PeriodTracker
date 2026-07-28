@@ -13,14 +13,13 @@ import Reveal from '../components/Reveal';
 import Icon from '../components/Icon';
 import Illustration from '../components/Illustration';
 import PetalBurst from '../components/PetalBurst';
-import { ExerciseThumb } from '../components/care/ExerciseFigure';
 import { useTheme } from '../theme/useTheme';
 import { useAppStore } from '../store/appStore';
 import { BLOOM, BloomHue } from '../constants';
 import { MOTION, RADIUS, SPACE, MIN_TAP_COMFORT } from '../theme/tokens';
 import { buildCarePlan } from '../care/engine';
 import { needsSafetyCheck } from '../care/safety';
-import { CARE_DISCLAIMER, STRENGTH_PHRASE, resolveSources } from '../care/evidence';
+import { CARE_DISCLAIMER, STRENGTH_PHRASE, sourceOrgs } from '../care/evidence';
 import { checkInFor, isPeriodDay, periodDayNumber } from '../care/period';
 import {
   CareMood,
@@ -283,8 +282,13 @@ const TodaysCareScreen = ({ navigation }: any) => {
         <Reveal index={1}>
           <Surface variant="quiet" onPress={() => navigation.navigate('PeriodLogger')}>
             <View style={styles.row}>
-              <View style={[styles.iconTile, { backgroundColor: `${BLOOM.rose.pastel}33` }]}>
-                <Icon name="drop" size={19} color={BLOOM.rose.ink} />
+              <View
+                style={[
+                  styles.iconTile,
+                  { backgroundColor: isDark ? c.fill : `${BLOOM.rose.pastel}33` },
+                ]}
+              >
+                <Icon name="drop" size={19} color={isDark ? BLOOM.rose.pastel : BLOOM.rose.ink} />
               </View>
               <View style={{ flex: 1 }}>
                 <Text variant="headline">Started already?</Text>
@@ -326,8 +330,13 @@ const TodaysCareScreen = ({ navigation }: any) => {
               accessibilityLabel={plan.safety.headline}
             >
               <View style={styles.row}>
-                <View style={[styles.iconTile, { backgroundColor: `${BLOOM.coral.pastel}3D` }]}>
-                  <Icon name="info" size={19} color={BLOOM.coral.ink} />
+                <View
+                  style={[
+                    styles.iconTile,
+                    { backgroundColor: isDark ? c.fill : `${BLOOM.coral.pastel}3D` },
+                  ]}
+                >
+                  <Icon name="info" size={19} color={isDark ? BLOOM.coral.pastel : BLOOM.coral.ink} />
                 </View>
                 <Text variant="headline" style={{ flex: 1 }}>
                   {plan.safety.headline}
@@ -340,7 +349,7 @@ const TodaysCareScreen = ({ navigation }: any) => {
                     {f.action}
                   </Text>
                   <Text variant="caption" tone="tertiary" style={{ marginTop: SPACE.xs }}>
-                    {resolveSources(f.sources).map((s) => s.org).join(' · ')}
+                    {sourceOrgs(f.sources)}
                   </Text>
                 </View>
               ))}
@@ -377,46 +386,40 @@ const TodaysCareScreen = ({ navigation }: any) => {
 
                   {section.items.map((item) => {
                     const hue = BLOOM[(item.hue as BloomHue) ?? 'rose'];
-                    const ex = plan.exercises.find((e) => e.id === item.exerciseId);
                     return (
                       <Surface
                         key={item.id}
                         variant="quiet"
                         style={styles.itemCard}
-                        onPress={
-                          ex
-                            ? () =>
-                                navigation.navigate('ExercisePlayer', { exerciseId: ex.id })
-                            : undefined
-                        }
                         accessibilityLabel={item.title}
                       >
                         <View style={styles.row}>
-                          {ex ? (
-                            <ExerciseThumb exercise={ex} size={46} color={hue.deep} />
-                          ) : (
-                            <View
-                              style={[styles.iconTile, { backgroundColor: `${hue.pastel}33` }]}
-                            >
-                              <Icon
-                                name={(item.icon as any) ?? 'sparkles'}
-                                size={19}
-                                color={isDark ? hue.pastel : hue.ink}
-                              />
-                            </View>
-                          )}
+                          <View style={[styles.iconTile, { backgroundColor: `${hue.pastel}33` }]}>
+                            <Icon
+                              name={(item.icon as any) ?? 'sparkles'}
+                              size={19}
+                              color={isDark ? hue.pastel : hue.ink}
+                            />
+                          </View>
                           <View style={{ flex: 1 }}>
                             <Text variant="headline">{item.title}</Text>
-                            {ex ? (
-                              <Text variant="caption" tone="secondary" style={{ marginTop: 1 }}>
-                                {Math.round(ex.seconds / 60) || 1} min · {ex.difficulty}
-                              </Text>
-                            ) : null}
                           </View>
-                          {ex ? (
-                            <Icon name="chevronRight" size={17} color={c.textTertiary} />
-                          ) : null}
                         </View>
+                        {/* How much, in its own well above the reasoning.
+                            This is the part someone acts on, so it gets the
+                            emphasis and full ink; the "why" is what they read
+                            if they want to know whether to bother. */}
+                        {item.amount ? (
+                          <View style={[styles.amount, { backgroundColor: c.fill }]}>
+                            <Text variant="overline" tone="secondary">
+                              How much
+                            </Text>
+                            <Text variant="callout" style={{ marginTop: 3 }}>
+                              {item.amount}
+                            </Text>
+                          </View>
+                        ) : null}
+
                         <Text variant="callout" tone="secondary" style={{ marginTop: SPACE.md }}>
                           {item.why}
                         </Text>
@@ -425,7 +428,7 @@ const TodaysCareScreen = ({ navigation }: any) => {
                             {STRENGTH_PHRASE[item.strength]}
                           </Text>
                           <Text variant="caption" tone="tertiary">
-                            {resolveSources(item.sources).map((s) => s.org).join(' · ')}
+                            {sourceOrgs(item.sources)}
                           </Text>
                         </View>
                       </Surface>
@@ -653,6 +656,12 @@ const styles = StyleSheet.create({
   focusCard: { marginBottom: SPACE.h1 },
   section: { marginBottom: SPACE.h1 },
   itemCard: { marginBottom: SPACE.sm },
+  amount: {
+    marginTop: SPACE.md,
+    paddingVertical: SPACE.sm + 2,
+    paddingHorizontal: SPACE.md,
+    borderRadius: RADIUS.lg,
+  },
   evidence: {
     flexDirection: 'row',
     justifyContent: 'space-between',

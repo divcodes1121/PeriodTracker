@@ -1,19 +1,19 @@
-# Privacy Policy — Period Tracker
+# Privacy Policy — Bloomly
 
-**Effective date:** `TODO — the date you publish this`
-**Contact:** `TODO — a real monitored email address`
+**Effective date:** 28 July 2026
+**Contact:** singh.divyanshu1121@gmail.com
 
-> **Before publishing, you must fill in every `TODO` above and read the
-> "Notes for the developer" section at the bottom. This document was drafted
-> against what the code actually does, and every factual claim in it was
-> verified against the source — but it is not legal advice, and health apps
-> face heightened scrutiny in the EU, UK, and several US states.**
+> **Read the "Notes for the developer" section at the bottom, and delete it
+> before publishing.** This document was drafted against what the code
+> actually does, and every factual claim in it was verified against the
+> source — but it is not legal advice, and health apps face heightened
+> scrutiny in the EU, UK, and several US states.
 
 ---
 
 ## The short version
 
-Period Tracker keeps everything on your phone. There is no account, no server,
+Bloomly keeps everything on your phone. There is no account, no server,
 and no analytics. Your cycle data is never transmitted anywhere, because the
 app has no ability to transmit it — there is not a single network request in
 the application.
@@ -135,7 +135,13 @@ your health data will never do so without your explicit, informed opt-in.
 
 ## Contact
 
-`TODO — email address`
+Questions about this policy, or about your data, go to:
+
+**singh.divyanshu1121@gmail.com**
+
+We aim to reply within a few days. There is no data to look up on our side —
+we hold none — so most questions are about how the app works rather than about
+your records.
 
 ---
 

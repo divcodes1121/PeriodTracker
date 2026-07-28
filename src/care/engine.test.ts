@@ -1,8 +1,6 @@
-import { buildCarePlan, difficultyCeiling, notesLowerIntensity, pickExercises } from './engine';
-import { EXERCISES } from './exercises';
+import { buildCarePlan } from './engine';
 import { DRINKS, FOODS, SELF_CARE } from './nutrition';
 import { SOURCES } from './evidence';
-import { JOINTS, POSES } from './poses';
 import {
   CareMood,
   CareSymptom,
@@ -39,135 +37,6 @@ const RANK = { restful: 0, gentle: 1, moderate: 2 } as const;
 // The rule that matters most
 // ═══════════════════════════════════════════════════════════════════════════
 
-describe('intensity never escalates into pain', () => {
-  it('offers NOTHING above restful when pain is severe — across every other input', () => {
-    // Brute force rather than a spot check. This is the rule most likely to be
-    // broken by a well-meaning later edit ("surely a gentle stretch is fine?"),
-    // and being handed a workout while in severe pain is the app not listening.
-    for (const energy of ENERGIES) {
-      for (const flow of FLOWS) {
-        for (const sleep of SLEEPS) {
-          const picked = pickExercises({
-            pain: 'severe',
-            energy,
-            flow,
-            sleep,
-            symptoms: [],
-            moods: [],
-          });
-          expect(picked.length).toBeGreaterThan(0);
-          for (const e of picked) {
-            expect(e.difficulty).toBe('restful');
-          }
-        }
-      }
-    }
-  });
-
-  it('lowers the ceiling as pain rises and never the other way', () => {
-    let last = 3;
-    for (const pain of PAINS) {
-      const c = difficultyCeiling({ pain, energy: 'normal', sleep: 'good', flow: 'light' });
-      expect(RANK[c]).toBeLessThanOrEqual(last);
-      last = RANK[c];
-    }
-  });
-
-  it('drops to restful on very low energy or very heavy flow', () => {
-    expect(difficultyCeiling({ pain: 'none', energy: 'veryLow', sleep: 'good', flow: 'light' })).toBe('restful');
-    expect(difficultyCeiling({ pain: 'none', energy: 'high', sleep: 'good', flow: 'veryHeavy' })).toBe('restful');
-  });
-
-  it('always includes at least one option that requires nothing', () => {
-    // There must always be a version of today's plan that is "lie down".
-    for (const pain of PAINS) {
-      for (const energy of ENERGIES) {
-        const picked = pickExercises({ pain, energy, flow: 'medium', sleep: 'good', symptoms: [], moods: [] });
-        expect(picked.some((e) => e.difficulty === 'restful')).toBe(true);
-      }
-    }
-  });
-
-  it('never returns an empty movement list, whatever the combination', () => {
-    for (const pain of PAINS) {
-      for (const flow of FLOWS) {
-        for (const symptoms of [[], ['migraine'], ['headache', 'nausea'], ['cramps', 'backPain']] as CareSymptom[][]) {
-          expect(
-            pickExercises({ pain, flow, energy: 'normal', sleep: 'good', symptoms, moods: [] }).length
-          ).toBeGreaterThan(0);
-        }
-      }
-    }
-  });
-});
-
-describe('symptom-aware exclusions', () => {
-  it('keeps head-below-heart poses away from a migraine or headache', () => {
-    for (const s of [['migraine'], ['headache']] as CareSymptom[][]) {
-      const picked = pickExercises({
-        pain: 'mild',
-        energy: 'normal',
-        flow: 'light',
-        sleep: 'good',
-        symptoms: s,
-        moods: [],
-      });
-      expect(picked.map((e) => e.id)).not.toContain('standing-fold');
-      expect(picked.map((e) => e.id)).not.toContain('legs-up');
-    }
-  });
-
-  it('prioritises breath work when the day is anxious or overwhelmed', () => {
-    for (const mood of ['anxious', 'overwhelmed', 'stressed'] as CareMood[]) {
-      const picked = pickExercises({
-        pain: 'mild',
-        energy: 'normal',
-        flow: 'light',
-        sleep: 'good',
-        symptoms: [],
-        moods: [mood],
-      });
-      expect(picked.some((e) => /breath/i.test(e.id))).toBe(true);
-    }
-  });
-
-  it('surfaces back-focused movement for back pain', () => {
-    const picked = pickExercises({
-      pain: 'mild',
-      energy: 'normal',
-      flow: 'light',
-      sleep: 'good',
-      symptoms: ['backPain'],
-      moods: [],
-    });
-    expect(picked.some((e) => e.helps.includes('backPain'))).toBe(true);
-  });
-});
-
-describe('free-text notes', () => {
-  it('makes the day gentler but never harder', () => {
-    expect(notesLowerIntensity('I have exams all week')).toBe(true);
-    expect(notesLowerIntensity('long shift today')).toBe(true);
-    expect(notesLowerIntensity('travelling tomorrow')).toBe(true);
-    expect(notesLowerIntensity('feeling great, really energetic')).toBe(false);
-    expect(notesLowerIntensity('')).toBe(false);
-    expect(notesLowerIntensity(undefined)).toBe(false);
-  });
-
-  it('cannot raise the ceiling above what the answers allow', () => {
-    const withNote = pickExercises({
-      pain: 'severe',
-      energy: 'normal',
-      flow: 'light',
-      sleep: 'good',
-      symptoms: [],
-      moods: [],
-      notes: 'feeling amazing, ready for anything',
-    });
-    for (const e of withNote) expect(e.difficulty).toBe('restful');
-  });
-});
-
 // ═══════════════════════════════════════════════════════════════════════════
 // Safety integration
 // ═══════════════════════════════════════════════════════════════════════════
@@ -181,7 +50,6 @@ describe('safety outranks wellness', () => {
     );
     expect(plan.safety.urgency).toBe('emergency');
     expect(plan.sections).toHaveLength(0);
-    expect(plan.exercises).toHaveLength(0);
     expect(plan.encouragement).toBe('');
     expect(plan.focus).toBe('');
   });
@@ -216,7 +84,7 @@ describe('the plan', () => {
     for (const pain of PAINS) {
       for (const symptoms of [[], ['cramps'], ['fatigue', 'bloating'], ['none']] as CareSymptom[][]) {
         const plan = buildCarePlan(checkIn({ pain, symptoms }));
-        expect(plan.sections).toHaveLength(4);
+        expect(plan.sections).toHaveLength(3);
         for (const s of plan.sections) {
           expect(s.items.length).toBeGreaterThan(0);
           expect(s.lead.length).toBeGreaterThan(0);
@@ -291,79 +159,6 @@ describe('the plan', () => {
 // Content integrity — the library itself
 // ═══════════════════════════════════════════════════════════════════════════
 
-describe('the exercise library', () => {
-  it('ships at least 30 exercises', () => {
-    expect(EXERCISES.length).toBeGreaterThanOrEqual(30);
-  });
-
-  it('has unique ids', () => {
-    const ids = EXERCISES.map((e) => e.id);
-    expect(new Set(ids).size).toBe(ids.length);
-  });
-
-  it('names at least one situation to avoid each one', () => {
-    // An empty avoidIf is a bug: every movement has some wrong moment, and a
-    // library that cannot name one has not thought about it.
-    for (const e of EXERCISES) {
-      expect(e.avoidIf.length).toBeGreaterThan(0);
-      expect(e.safety.length).toBeGreaterThan(0);
-    }
-  });
-
-  it('cites a real source for every exercise', () => {
-    for (const e of EXERCISES) {
-      expect(e.sources.length).toBeGreaterThan(0);
-      for (const id of e.sources) expect(SOURCES[id]).toBeDefined();
-    }
-  });
-
-  it('gives every exercise steps, benefits and breathing guidance', () => {
-    for (const e of EXERCISES) {
-      expect(e.steps.length).toBeGreaterThanOrEqual(3);
-      expect(e.benefits.length).toBeGreaterThan(0);
-      expect(e.breathing.length).toBeGreaterThan(10);
-      expect(e.seconds).toBeGreaterThan(0);
-    }
-  });
-
-  it('gives every exercise a loopable animation with complete poses', () => {
-    for (const e of EXERCISES) {
-      expect(e.frames.length).toBeGreaterThanOrEqual(2);
-      for (const f of e.frames) {
-        expect(f.ms).toBeGreaterThan(0);
-        for (const j of JOINTS) {
-          expect(Array.isArray(f.pose[j])).toBe(true);
-          const [x, y] = f.pose[j];
-          // Inside the 0–100 authoring box, with a little tolerance.
-          expect(x).toBeGreaterThanOrEqual(-5);
-          expect(x).toBeLessThanOrEqual(105);
-          expect(y).toBeGreaterThanOrEqual(-5);
-          expect(y).toBeLessThanOrEqual(105);
-        }
-      }
-    }
-  });
-
-  it('never claims to cure or treat anything', () => {
-    const banned = /\b(cures?|treats?|heals?|eliminates?|fixes|prevents|guarantee)\b/i;
-    for (const e of EXERCISES) {
-      for (const b of e.benefits) expect(b).not.toMatch(banned);
-      expect(e.description).not.toMatch(banned);
-    }
-  });
-
-  it('has every pose in the shared vocabulary fully specified', () => {
-    for (const [name, pose] of Object.entries(POSES)) {
-      for (const j of JOINTS) {
-        expect(pose[j]).toBeDefined();
-        expect(typeof pose[j][0]).toBe('number');
-        expect(Number.isFinite(pose[j][1])).toBe(true);
-      }
-      expect(name.length).toBeGreaterThan(0);
-    }
-  });
-});
-
 describe('the nutrition and self-care data', () => {
   const all = [...FOODS, ...DRINKS, ...SELF_CARE];
 
@@ -378,13 +173,78 @@ describe('the nutrition and self-care data', () => {
     for (const i of all) expect(i.why.length).toBeGreaterThan(30);
   });
 
-  it('never names a dose or recommends a supplement', () => {
+  it('never tells anyone to take a supplement', () => {
     // The Cochrane review found no high-quality evidence for any dietary
-    // supplement in dysmenorrhoea. Bloomly suggests food, not milligrams.
-    const dose = /\b\d+\s?(mg|mcg|g|iu|grams?|milligrams?)\b|\btake a supplement\b|\bsupplement daily\b/i;
+    // supplement in dysmenorrhoea, so Bloomly never sends anyone to the
+    // supplement aisle. Note what this does NOT forbid: a *portion* of food
+    // and the nutrient it carries. That is composition data, and stating it
+    // is what makes the suggestion usable — see the note in `nutrition.ts`.
+    const supplement =
+      /\btake (a |any )?(supplement|tablet|capsule|pill)\b|\bsupplement daily\b|\bsuppl?ements? (are|will|can) (help|reduce|treat)\b/i;
     for (const i of all) {
-      expect(`${i.title} ${i.why}`).not.toMatch(dose);
+      expect(`${i.title} ${i.amount ?? ''} ${i.why}`).not.toMatch(supplement);
     }
+  });
+
+  it('gives a concrete amount for anything consumable', () => {
+    // Vagueness is not caution. "Something iron-rich" leaves the reader to
+    // guess both the food and the quantity, and they will act on it anyway —
+    // just with worse information. Everything eaten or drunk carries a
+    // weighed or countable portion.
+    const exempt = new Set(['eatWhatYouWant']);
+    for (const i of [...FOODS, ...DRINKS]) {
+      if (exempt.has(i.id)) {
+        expect(i.amount).toBeUndefined();
+        continue;
+      }
+      expect(i.amount).toBeDefined();
+      expect(i.amount!.length).toBeGreaterThan(8);
+      // A portion has a number in it. "A sensible amount" does not count.
+      expect(i.amount!).toMatch(/\d/);
+    }
+  });
+
+  it('keeps drug doses to the one entry that is about drugs, with its caveats', () => {
+    // Milligram figures for medicines are standard packet information and
+    // useful, but they belong in exactly one place and must never appear
+    // without the deferral to a pharmacist and the 24-hour ceiling.
+    const drug = /\b(ibuprofen|paracetamol|acetaminophen|naproxen|aspirin)\b/i;
+    for (const i of all) {
+      if (i.id === 'painkillers') continue;
+      expect(`${i.title} ${i.amount ?? ''} ${i.why}`).not.toMatch(drug);
+    }
+    const pain = SELF_CARE.find((i) => i.id === 'painkillers')!;
+    expect(pain.amount).toMatch(/24 hours/);
+    expect(pain.why).toMatch(/pharmacist/i);
+    expect(pain.why).toMatch(/packet/i);
+  });
+
+  it('leads with vegetarian options wherever meat or fish is mentioned', () => {
+    // Not "meat is allowed" — meat must never be the *headline*, because the
+    // first item in a list is the one people read. If chicken or fish appears,
+    // something vegetarian has to come before it in the same string, so a
+    // vegetarian reader never meets a card whose opening is useless to them.
+    const meat = /\b(chicken|fish|sardines?|salmon|mackerel|turkey)\b/i;
+    const veg =
+      /\b(lentils?|chickpeas?|beans?|tofu|spinach|seeds?|nuts?|almonds?|walnuts?|oats?|yoghurt|cheese|eggs?|cereal|figs?|apricots?|broccoli)\b/i;
+    for (const i of all) {
+      const text = `${i.amount ?? ''} ${i.why}`;
+      const m = text.search(meat);
+      if (m === -1) continue;
+      const v = text.search(veg);
+      expect(v).toBeGreaterThanOrEqual(0);
+      expect(v).toBeLessThan(m);
+    }
+  });
+
+  it('measures in units a kitchen actually has', () => {
+    // A weight in grams alone is not wrong, but most people do not own scales
+    // and will not fetch them. "2 tbsp", "a slice", "a handful" are the units
+    // someone can act on standing at the counter.
+    const usable = [...FOODS, ...DRINKS].filter((i) =>
+      /\b(tbsp|tsp|slices?|glass|cup|bowl|handful|portion|medium|a banana)\b/i.test(i.amount ?? '')
+    );
+    expect(usable.length).toBeGreaterThan(8);
   });
 
   it('never tells anyone to cut a food out', () => {

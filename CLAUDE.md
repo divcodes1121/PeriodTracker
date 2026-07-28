@@ -45,6 +45,41 @@ Calming micro-experiences ("Reset"), NOT a game tab — no scores, timers that j
 - **Adaptive loop:** heavy MoodTracker check-in → inline suggestion card (not `Alert` — RN-web Alert is a no-op) → player; `resetSessions` check-outs feed two AIInsights generators (`reset-suggest`, `reset-effect`). Hub = `ResetScreen` (Home stack), doorway card on Home.
 - **Audio is wired but ships silent.** `expo-audio` is a dependency (config plugin added to app.json). ZenGarden's `ZEN_AUDIO` registry at the top of the file is deliberately empty — drop .mp3s into `src/escapes/audio/` and register them there to enable looping wind/water/piano beds + a placement chime; the dock then grows a mute chip (`HAS_AUDIO`). Registry entries must be static `require()`s (Metro resolves at bundle time — no dynamic paths). Haptics carry feedback until assets exist.
 
+### Today's Care — `src/care/` + `TodaysCareScreen` / `ExercisePlayerScreen`
+
+An evidence-grounded companion for period days. **Unlocks only on logged period
+days** — derived from `periodEntries`, never from a prediction, because a
+predicted period that has not arrived must not open a screen about today's
+body. Reached from Home's Today's Care card.
+
+- **Evidence is the architecture, not a disclaimer.** `evidence.ts` holds a
+  `SOURCES` registry (NHS, ACOG, Cochrane, Cleveland Clinic) and a
+  `Strength` scale; every suggestion carries `sources` + `strength`, and the UI
+  **renders "Evidence is limited" rather than hiding it**. `sourceOrgs()`
+  dedupes the attribution line — two NHS pages are correctly two sources but
+  printing "NHS · NHS" reads as a bug.
+- **`safety.ts` is a gate, not advice.** Red-flag rules (soaking a pad hourly,
+  fainting, suspected pregnancy, IUD-related pain…) route to "see someone",
+  Node-tested in `safety.test.ts`.
+- **`nutrition.ts` — portions, not prescriptions.** The rule is a *distinction*:
+  a portion is food-composition fact ("150g cooked lentils ≈ 5mg iron"), a
+  supplement dose is a clinical call an app cannot make. Iron targets follow
+  the **NHS** figure of 14.8mg/day. Everyday English foods in everyday
+  measures (grams, tbsp, slices, a handful) — vegetarian sources lead every
+  list and **no entry depends on meat**, so a vegetarian reader never meets a
+  card whose headline is useless to them. Nothing tells anyone to cut a food
+  out.
+- **There is no exercise/movement feature.** It was built (31 poses, a vector
+  figure, a Blender render pipeline for a 3D character) and **removed**. The
+  retarget produced geometrically correct bone angles — verified to 0.03° —
+  and poses that still read wrong, because 2D side-on data carries no body
+  orientation and no ground contact, so lying poses came out floating and
+  curled. Roughly 4 of 18 looked right. Shipping visibly wrong form in a
+  health app is worse than shipping nothing. In git history if ever revisited;
+  the honest path is authoring poses in 3D, which is art work, not code.
+- **`engine.ts`** assembles the day's plan from pain/mood/symptoms + cycle day.
+  Node-tested (`engine.test.ts`).
+
 ### Navigation — `src/navigation/`
 - `RootNavigator.tsx`: root stack swaps `Onboarding` ↔ `MainTabs` on `showOnboarding || !user`; `EscapePlayer` sits alongside `MainTabs` at the root. Tabs (Home/Calendar/Analytics/Settings) each wrap their own native stack; `PeriodLogger`, `SymptomLogger`, `MoodTracker`, `AIInsights`, `Reset` live only in the Home stack (reached from Home's primary "Log Period" CTA, the quick-action grid, and the "Need a moment?" card).
 - Tab bar: frosted `BlurView` (the one place glass is still used — content scrolls under it), theme-aware; icons are stroke **`Icon`** glyphs that spring + thicken stroke on activation.
@@ -244,7 +279,7 @@ ode22;$env:PATH"
 8. **Screenshot before you believe it.** `node scripts/screenshot.js <name> [dark]`
    seeds `localStorage` past onboarding and captures Home + every tab + the
    Home-stack screens. Four real bugs in the redesign were invisible to both
-   `tsc` and the 244-test suite and obvious in a screenshot: the plate-not-glow
+   `tsc` and the 292-test suite and obvious in a screenshot: the plate-not-glow
    halo, the sun-not-flower petals, a settings gear that was geometrically the
    same drawing as a sun (two icons from the theme toggle's actual sun), and a
    canvas tinting peach for a phase that had moved to sage.
@@ -258,7 +293,8 @@ period logging + derived cycle context · Tiny Escapes (7 scenes + player +
 adaptive suggestion + check-out loop) · browser-style back/forward · glass tab
 bar · RN-web `Alert` dead-action fixes · unit tests for `cycleCalculations`,
 `tinyEscapes`, `aquarium`, `reminders`, `atmosphere`, `garden` + the contrast
-audit (**244 tests, typecheck clean**).
+audit · **Today's Care** (evidence + safety triage + nutrition, English foods
+and NHS figures) (**292 tests, typecheck clean**).
 
 ### The Bloomly redesign — complete
 
@@ -293,4 +329,12 @@ change — left as a bundle-size and licensing call rather than made.
 
 ## Notes
 - Sensitive health data — minimize collection, no ad/tracking SDKs, encrypt at rest/in transit.
-- Root has redundant docs (`README*.md`, `FEATURES.md`, `PROJECT_SUMMARY.md`, `QUICKSTART.md`) — this file supersedes them for dev orientation.
+- **Docs are now one set, not five.** `FEATURES.md`, `PROJECT_SUMMARY.md`,
+  `QUICKSTART.md` and `README_COMPLETE.md` were deleted — they predated the
+  redesign and had drifted into describing an app that no longer exists
+  (Firebase setup for a removed dependency, the old component set, "100%
+  complete"). In git history at `392fc08` if needed. Live docs: **this file**
+  (architecture + reasoning), `README.md` (front door), `docs/BLOOMLY-DESIGN.md`
+  (design system), `PRIVACY.md`,
+  `DEPLOYMENT.md`, `STORE_SUBMISSION.md`. Keep it that way — parallel
+  descriptions of one app are how the last set went stale.

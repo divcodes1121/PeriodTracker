@@ -1,6 +1,6 @@
 import { Text as RNText, TextProps as RNTextProps, StyleProp, TextStyle } from 'react-native';
 import { useTheme } from '../theme/useTheme';
-import { TYPE, TABULAR } from '../theme/tokens';
+import { TYPE, TABULAR, GLOW } from '../theme/tokens';
 
 type Variant = keyof typeof TYPE;
 type Tone = 'primary' | 'secondary' | 'tertiary' | 'accent' | 'onAccent' | 'inherit';
@@ -10,6 +10,13 @@ interface TextProps extends RNTextProps {
   tone?: Tone;
   /** Tabular figures — use for any number that animates or sits in a column. */
   tabular?: boolean;
+  /**
+   * The theme-tuned halo (see `GLOW`). **On by default for `overline`** — the
+   * app's small headings are the one place the type scale runs out of room, so
+   * they need the extra presence, and defaulting it here is what keeps all 38
+   * of them consistent without 38 edits. Pass `glow={false}` to opt out.
+   */
+  glow?: boolean;
   color?: string;
   style?: StyleProp<TextStyle>;
 }
@@ -26,12 +33,13 @@ const Text = ({
   variant = 'body',
   tone = 'primary',
   tabular = false,
+  glow,
   color,
   style,
   children,
   ...rest
 }: TextProps) => {
-  const { colors: c } = useTheme();
+  const { colors: c, isDark } = useTheme();
 
   const toneColor: Record<Tone, string | undefined> = {
     primary: c.text,
@@ -42,9 +50,17 @@ const Text = ({
     inherit: undefined,
   };
 
+  const lit = glow ?? variant === 'overline';
+
   return (
     <RNText
-      style={[TYPE[variant], { color: color ?? toneColor[tone] }, tabular && TABULAR, style]}
+      style={[
+        TYPE[variant],
+        { color: color ?? toneColor[tone] },
+        lit && (isDark ? GLOW.dark : GLOW.light),
+        tabular && TABULAR,
+        style,
+      ]}
       {...rest}
     >
       {children}

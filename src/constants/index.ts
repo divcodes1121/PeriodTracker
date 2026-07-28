@@ -213,6 +213,32 @@ export const DEEP: Record<string, string> = {
 
 export const deepFor = (color: string): string => DEEP[color] ?? color;
 
+/**
+ * Hues that must **not** be painted as a wide wash in dark mode.
+ *
+ * A `Surface` tint is a lift *toward* a hue, but at ~10% over plum ink the
+ * result is almost all card and only a trace of hue — and a hue whose blue
+ * channel sits far below its green lands, by definition, on **brown**. Dark
+ * yellow has its own name and that name is not "gold": the Home Insight card
+ * washed in `gold.pastel` rendered as a milk-chocolate block on a plum canvas.
+ *
+ * No alpha fixes this, because the failure is the hue's *shape*, not its
+ * strength — every value of a dark yellow is a brown. So these hues drop the
+ * wash at night and keep their identity in the accent instead, where a small
+ * glyph drawn at full luminance still reads unmistakably gold.
+ *
+ * Everything with blue >= green (rose, lavender, lilac, sage, sky) darkens to
+ * plum or violet, has no dark-name to collapse into, and passes through.
+ */
+export const NO_NIGHT_WASH: ReadonlySet<string> = new Set<string>([
+  BLOOM.gold.pastel,
+  BLOOM.peach.pastel,
+]);
+
+/** The wash a `Surface` should actually paint for `tint`, given the theme. */
+export const washFor = (color: string | undefined, isDark: boolean): string | undefined =>
+  color && isDark && NO_NIGHT_WASH.has(color) ? undefined : color;
+
 // ───────────────────────────────────────────────────────────────────────────
 // Gradients
 // ───────────────────────────────────────────────────────────────────────────

@@ -144,6 +144,22 @@ export function resolveSources(ids: readonly string[]): Source[] {
 }
 
 /**
+ * The attribution line: organisations, deduplicated, in order.
+ *
+ * Citing two NHS pages is right — they are different pages and both belong in
+ * `sources` — but rendering the orgs verbatim printed "NHS · NHS", which reads
+ * as a bug rather than as thoroughness. The list stays complete; only the
+ * *label* collapses.
+ */
+export function sourceOrgs(ids: readonly string[]): string {
+  const seen: string[] = [];
+  for (const s of resolveSources(ids)) {
+    if (!seen.includes(s.org)) seen.push(s.org);
+  }
+  return seen.join(' · ');
+}
+
+/**
  * The disclaimer. One string, used everywhere the feature surfaces, because a
  * disclaimer that is phrased three different ways reads as boilerplate rather
  * than as a genuine boundary.

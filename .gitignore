@@ -65,3 +65,4 @@ tmp/
 temp/
 # Local visual-check output (see scripts/screenshot.js)
 scratch-*.png
+

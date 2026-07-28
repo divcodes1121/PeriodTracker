@@ -70,7 +70,7 @@ function Stat({ value, label, unit }: { value: number | null; label: string; uni
 function PanelHead({ over, title }: { over: string; title: string }) {
   return (
     <>
-      <Text variant="overline" tone="secondary">
+      <Text variant="overline">
         {over}
       </Text>
       <Text variant="title3" style={{ marginTop: SPACE.xs, marginBottom: SPACE.xl }}>
@@ -131,7 +131,7 @@ const AnalyticsScreen = () => {
       {/* ---- Summary. Always present; unknown values read as em-dashes ---- */}
       <Reveal index={0}>
         <Surface variant="hero" style={{ marginBottom: SPACE.sm }}>
-          <Text variant="overline" tone="secondary">
+          <Text variant="overline">
             Your cycle
           </Text>
           <View style={styles.statRow}>
@@ -208,7 +208,7 @@ const AnalyticsScreen = () => {
       {/* ---- Prediction ---- */}
       <Reveal index={2}>
         <Surface lift style={{ marginBottom: SPACE.sm }}>
-          <Text variant="overline" tone="secondary">
+          <Text variant="overline">
             Next period
           </Text>
           <View style={styles.predRow}>

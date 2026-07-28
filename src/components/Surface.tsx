@@ -12,7 +12,7 @@ import * as Haptics from 'expo-haptics';
 import { useTheme } from '../theme/useTheme';
 import { useScrollY } from './ScrollContext';
 import { RADIUS, SHADOW, SHADOW_DARK, SPACE, MOTION } from '../theme/tokens';
-import { GLASS } from '../constants';
+import { GLASS, washFor } from '../constants';
 
 type Elevation = 'flat' | 'xs' | 'sm' | 'md' | 'lg' | 'xl';
 
@@ -119,6 +119,8 @@ const Surface = ({
 
   // `inset` predates variants; honour it so untouched screens keep working.
   const v: SurfaceVariant = variant ?? (inset ? 'inset' : 'card');
+  // Warm yellows darken to brown, so they don't wash at night — see NO_NIGHT_WASH.
+  const wash = washFor(tint, isDark);
   const g = GEOMETRY[v];
   const shadowKey = elevation ?? g.elevation;
 
@@ -137,10 +139,10 @@ const Surface = ({
       backgroundColor: background,
       borderRadius: g.radius,
       padding: padded ? g.pad : 0,
-      overflow: v === 'glass' || tint ? 'hidden' : undefined,
+      overflow: v === 'glass' || wash ? 'hidden' : undefined,
       ...(shadowKey === 'flat' ? {} : shadows[shadowKey]),
     };
-  }, [c, v, g, padded, shadowKey, shadows, tint]);
+  }, [c, v, g, padded, shadowKey, shadows, wash]);
 
   const onLayout = lift
     ? (e: LayoutChangeEvent) => setTop(e.nativeEvent.layout.y)
@@ -174,10 +176,10 @@ const Surface = ({
           ]}
         />
       ) : null}
-      {tint ? (
+      {wash ? (
         <View
           pointerEvents="none"
-          style={[StyleSheet.absoluteFill, { backgroundColor: tint, opacity: isDark ? 0.1 : 0.07 }]}
+          style={[StyleSheet.absoluteFill, { backgroundColor: wash, opacity: isDark ? 0.1 : 0.07 }]}
         />
       ) : null}
     </>

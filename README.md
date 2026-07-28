@@ -1,56 +1,96 @@
-# Welcome to your Expo app 👋
+# Bloomly
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+**"Gentle care for every cycle."** A menstrual health app built with Expo and
+React Native — one codebase for iOS, Android and web.
 
-## Get started
+Local-first: your cycle data never leaves the device. No account, no analytics,
+no ad SDKs. See [PRIVACY.md](PRIVACY.md).
 
-1. Install dependencies
+---
 
-   ```bash
-   npm install
-   ```
-
-2. Start the app
-
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+## Getting started
 
 ```bash
-npm run reset-project
+npm install
+EXPO_ROUTER_DISABLE_RN_NAVIGATION_CHECK=1 npx expo start --web --port 8082
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+That flag is **required**, not optional — SDK 56 flags `expo-router` as
+incompatible with `@react-navigation`, which this app uses. `expo-router` is a
+transitive dependency and cannot be removed, so the flag is the fix. It is set
+for every EAS profile in `eas.json`.
 
-### Other setup steps
+> Node **22.13+** is required. If the system Node is older, a portable copy
+> lives at `%LOCALAPPDATA%\node22`:
+> `$env:PATH = "$env:LOCALAPPDATA\node22;$env:PATH"`
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+| | |
+|---|---|
+| `npm test` | 292 unit tests (Jest, node env) |
+| `npm run typecheck` | `tsc --noEmit` |
+| `node scripts/screenshot.js <name> [dark]` | headless visual check |
 
-## Learn more
+---
 
-To learn more about developing your project with Expo, look at the following resources:
+### When it won't start
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+```bash
+npx expo start --clear          # stale Metro cache
+rm -rf node_modules && npm ci   # nuclear option, ~2 min
+```
 
-## Join the community
+Port already in use (Windows):
 
-Join our community of developers creating universal apps.
+```powershell
+netstat -ano | findstr :8082
+taskkill /PID <PID> /F
+```
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+If a *bundling* error looks garbled rather than pointing at a line, check you
+are on Node 22 — 21.x breaks Metro's error reporter and misreports real errors.
+
+---
+
+## Where things are
+
+```
+src/
+  care/         Today's Care — evidence, safety triage, nutrition
+  components/   the Bloomly component library (BloomRing, MoodBloom, …)
+  escapes/      Tiny Escapes — calming micro-experiences
+  navigation/   react-navigation stacks + tabs
+  screens/      one file per screen
+  store/        single persisted Zustand store
+  theme/        palette, tokens, atmosphere
+  utils/        RN-free logic (cycle maths, garden, …) — the tested part
+docs/           BLOOMLY-DESIGN.md — the full design system
+```
+
+**Note this project does NOT use file-based routing** despite `expo-router`
+being present transitively. Navigation is `@react-navigation`, wired in
+`src/navigation/`.
+
+---
+
+## Documentation
+
+| File | What it's for |
+|---|---|
+| **[CLAUDE.md](CLAUDE.md)** | **Start here.** Architecture, conventions, and the reasoning behind the decisions that look odd. Supersedes the legacy docs below. |
+| [docs/BLOOMLY-DESIGN.md](docs/BLOOMLY-DESIGN.md) | The design system in full |
+| [PRIVACY.md](PRIVACY.md) | Privacy posture and store data-safety answers |
+| [DEPLOYMENT.md](DEPLOYMENT.md) · [STORE_SUBMISSION.md](STORE_SUBMISSION.md) | Shipping |
+
+Four older docs (`FEATURES.md`, `PROJECT_SUMMARY.md`, `QUICKSTART.md`,
+`README_COMPLETE.md`) were **deleted** — they predated the Bloomly redesign and
+described an architecture that no longer exists, down to a Firebase setup guide
+for a dependency that was deliberately removed. They remain in git history at
+commit `392fc08` if ever needed. Five parallel descriptions of one app is how
+they drifted wrong in the first place.
+
+---
+
+## Before shipping
+
+- `eas login` + `eas init` (interactive, one-time).
+- Privacy policy URL, store listing copy, screenshots, data-safety answers.
