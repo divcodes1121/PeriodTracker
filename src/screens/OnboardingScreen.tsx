@@ -27,13 +27,15 @@ import Surface from '../components/Surface';
 import Svg, { Circle, Defs, RadialGradient, Stop } from 'react-native-svg';
 import Illustration, { IllustrationName } from '../components/Illustration';
 import DomeHeader from '../components/DomeHeader';
+import Chip from '../components/Chip';
 import NumberDial from '../components/NumberDial';
 import { useTheme } from '../theme/useTheme';
 import { useAppStore } from '../store/appStore';
 import { User } from '../types';
 import { validateCycleInfo } from '../utils/cycleCalculations';
-import { ONBOARDING_STEPS, COLORS, TAGLINE } from '../constants';
-import { SPACE, MOTION, MIN_TAP, RADIUS, TABULAR } from '../theme/tokens';
+import { ONBOARDING_STEPS, COLORS, TAGLINE, type BloomHue } from '../constants';
+import { cycleRangeFor, isPcosAware, type PcosStatus } from '../care/pcos';
+import { SPACE, MOTION, MIN_TAP, RADIUS } from '../theme/tokens';
 import { CONTENT_MAX_WIDTH } from '../utils/responsive';
 
 /**
@@ -80,8 +82,14 @@ const PAGES: { art: IllustrationName; eyebrow: string; title: string; body: stri
     body: TAGLINE,
   },
   {
+    art: 'shield',
+    eyebrow: 'One question first',
+    title: 'Do you have PCOS or PCOD?',
+    body: 'It changes what Mensia expects from your cycle. There is no wrong answer, and you can change it later.',
+  },
+  {
     art: 'butterfly',
-    eyebrow: 'First, the basics',
+    eyebrow: 'Next, the basics',
     title: 'Tell us about you',
     body: 'A name to greet you by and a birthday. Both stay on this device.',
   },
@@ -109,6 +117,23 @@ const PAGES: { art: IllustrationName; eyebrow: string; title: string; body: stri
     title: 'A moment for you',
     body: 'Five calm scenes for when a day gets heavy. No scores, no streaks, no timer judging you.',
   },
+];
+
+/**
+ * The four answers.
+ *
+ * "Not sure" is first-class rather than a nudge toward yes: plenty of people
+ * have been told they have "a few cysts" and never received a diagnosis, and
+ * collapsing that into yes/no either overstates a condition they do not have
+ * or hides a pattern worth watching. "Rather not say" exists because this is
+ * sensitive, phones get shared, and an app that will not accept a refusal is
+ * one people lie to — and a lie here produces worse predictions for them.
+ */
+const PCOS_ANSWERS: { value: PcosStatus; label: string; hue: BloomHue }[] = [
+  { value: 'yes', label: 'Yes', hue: 'lavender' },
+  { value: 'no', label: 'No', hue: 'sage' },
+  { value: 'unsure', label: 'Not sure', hue: 'gold' },
+  { value: 'undisclosed', label: 'Rather not say', hue: 'lilac' },
 ];
 
 /* ------------------------------ Living backdrop --------------------------- */
@@ -305,6 +330,17 @@ const OnboardingScreen = () => {
   const [name, setName] = useState('');
   const [dateOfBirth, setDateOfBirth] = useState<Date | null>(null);
   const [lastPeriodStart, setLastPeriodStart] = useState<Date | null>(null);
+  /**
+   * Starts unset, not at 'undisclosed'.
+   *
+   * Pre-selecting "Rather not say" made the screen look like a choice had been
+   * made, and a pre-ticked answer to a medical question is worse than no
+   * answer: it reads as the app having assumed something about you. Skipping
+   * still resolves to `undisclosed` at save time — the difference is that
+   * declining is then something the user did rather than a default they
+   * walked past.
+   */
+  const [pcos, setPcos] = useState<PcosStatus | null>(null);
   const [cycleLength, setCycleLength] = useState(28);
   const [periodLength, setPeriodLength] = useState(5);
 
@@ -328,16 +364,16 @@ const OnboardingScreen = () => {
 
   const validateStep = (current: number): string | null => {
     switch (current) {
-      case 1:
+      case 2:
         if (!name.trim()) return 'Please tell us your name';
         if (!dateOfBirth) return 'Please select your date of birth';
         return null;
-      case 2:
-        if (!validateCycleInfo(cycleLength, periodLength)) {
-          return 'Cycle length must be 21–35 days and period length 2–7 days';
+      case 3:
+        if (!validateCycleInfo(cycleLength, periodLength, cycleRangeFor(pcos))) {
+          return `Cycle length must be ${cycleRangeFor(pcos).min}–${cycleRangeFor(pcos).max} days and period length 2–7 days`;
         }
         return null;
-      case 3:
+      case 4:
         if (!lastPeriodStart) return 'Please select when your last period started';
         return null;
       default:
@@ -371,6 +407,7 @@ const OnboardingScreen = () => {
       periodLength,
       averageCycleLength: cycleLength,
       lastPeriodStart,
+      pcos: pcos ?? 'undisclosed',
       createdAt: now,
       updatedAt: now,
       privacySettings: {
@@ -418,6 +455,30 @@ const OnboardingScreen = () => {
   const form = (
     <>
       {step === 1 && (
+        <View style={styles.pcosGroup}>
+          {PCOS_ANSWERS.map((a) => (
+            <Chip
+              key={a.value}
+              label={a.label}
+              hue={a.hue}
+              selected={pcos === a.value}
+              onPress={() => setPcos(a.value)}
+            />
+          ))}
+          {/*
+            Says what the answer changes, before it is given. Asking a personal
+            medical question without explaining what it is for is how an app
+            gets a wrong answer — people round to whatever seems safest.
+          */}
+          <Text variant="caption" tone="tertiary" style={styles.pcosNote}>
+            {isPcosAware(pcos)
+              ? `Mensia will accept cycles from ${cycleRangeFor(pcos).min} to ${cycleRangeFor(pcos).max} days, treat predictions as rough, and offer a few extra things worth tracking.`
+              : 'Saying yes or unsure widens the cycle lengths Mensia accepts and softens its predictions. Nothing is shared, and it never appears outside this app.'}
+          </Text>
+        </View>
+      )}
+
+      {step === 2 && (
         <>
           <TextField
             label="Your name"
@@ -444,13 +505,13 @@ const OnboardingScreen = () => {
         </>
       )}
 
-      {step === 2 && (
+      {step === 3 && (
         <Surface style={styles.dialCard}>
           <NumberDial
             label="Cycle length"
             value={cycleLength}
-            min={21}
-            max={35}
+            min={cycleRangeFor(pcos).min}
+            max={cycleRangeFor(pcos).max}
             unit="days between periods"
             onChange={(v) => {
               setCycleLength(v);
@@ -475,7 +536,7 @@ const OnboardingScreen = () => {
         </Surface>
       )}
 
-      {step === 3 && (
+      {step === 4 && (
         <DateField
           label="Last period started"
           value={lastPeriodStart}
@@ -488,7 +549,7 @@ const OnboardingScreen = () => {
         />
       )}
 
-      {step === 4 && (
+      {step === 5 && (
         <Surface style={{ marginTop: -SPACE.md }}>
           {[
             { icon: 'lock' as IconName, text: 'Your data stays on this device — nothing is uploaded, ever' },
@@ -525,7 +586,7 @@ const OnboardingScreen = () => {
   );
 
   // Steps 1-3 collect data; 4 and 5 render their own Surfaces already.
-  const hasForm = step >= 1 && step <= 3;
+  const hasForm = step >= 1 && step <= 4;
   const compact = height < 700;
   // The disc is the dome's payload, so the dome is sized from it rather than
   // the other way round: art + the progress row + breathing space above and
@@ -725,6 +786,8 @@ const styles = StyleSheet.create({
   title: {},
   body: { marginTop: SPACE.md },
   form: { marginTop: SPACE.h1 },
+  pcosGroup: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.sm },
+  pcosNote: { width: '100%', marginTop: SPACE.md },
   formCard: { marginTop: SPACE.h1 },
 
   dialCard: { gap: SPACE.xs },

@@ -1,3 +1,4 @@
+import type { PcosStatus } from '../care/pcos';
 export interface User {
   id: string;
   email: string;
@@ -7,6 +8,12 @@ export interface User {
   periodLength: number;
   averageCycleLength: number;
   lastPeriodStart: Date;
+  /**
+   * PCOS / PCOD, as the user described it at setup. Optional because every
+   * account created before this existed will not have it, and absence must
+   * read as "not asked" rather than as "no" — see `isPcosAware`.
+   */
+  pcos?: PcosStatus;
   createdAt: Date;
   updatedAt: Date;
   privacySettings: PrivacySettings;

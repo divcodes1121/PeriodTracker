@@ -309,8 +309,27 @@ export function getPregnancyProbability(
 /**
  * Validates cycle information
  */
-export function validateCycleInfo(cycleLength: number, periodLength: number): boolean {
-  return cycleLength >= 21 && cycleLength <= 35 && periodLength >= 2 && periodLength <= 7;
+export function validateCycleInfo(
+  cycleLength: number,
+  periodLength: number,
+  /**
+   * The allowed cycle range, which is **not** the same for everyone.
+   *
+   * 21-35 is the clinical definition of a *regular* cycle, so hard-coding it
+   * rejected exactly the people who most need a tracker: someone with PCOS and
+   * a 48-day cycle could not complete setup honestly, and their only options
+   * were to enter a number that was not true or to give up. The range is now
+   * passed in from `cycleRangeFor(user.pcos)`; the default preserves the old
+   * behaviour for every existing caller.
+   */
+  range: { min: number; max: number } = { min: 21, max: 35 }
+): boolean {
+  return (
+    cycleLength >= range.min &&
+    cycleLength <= range.max &&
+    periodLength >= 2 &&
+    periodLength <= 7
+  );
 }
 
 /**

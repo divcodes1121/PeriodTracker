@@ -674,6 +674,7 @@ export type MoodKey = (typeof MOODS)[number]['key'];
 
 export const ONBOARDING_STEPS = [
   'Welcome',
+  'Your health',
   'Your cycle',
   'Your body',
   'Mood & symptoms',

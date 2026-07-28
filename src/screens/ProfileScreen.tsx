@@ -13,7 +13,9 @@ import Notice from '../components/Notice';
 import Reveal from '../components/Reveal';
 import { useAppStore } from '../store/appStore';
 import { validateCycleInfo } from '../utils/cycleCalculations';
-import { PHASE_INK } from '../constants';
+import { PHASE_INK, type BloomHue } from '../constants';
+import Chip from '../components/Chip';
+import { cycleRangeFor, isPcosAware, type PcosStatus } from '../care/pcos';
 import { SPACE } from '../theme/tokens';
 
 /**
@@ -42,6 +44,14 @@ import { SPACE } from '../theme/tokens';
  * authority over the same collection.
  */
 
+/** Same four answers as onboarding — one list, so they cannot drift apart. */
+const PCOS_ANSWERS: { value: PcosStatus; label: string; hue: BloomHue }[] = [
+  { value: 'yes', label: 'Yes', hue: 'lavender' },
+  { value: 'no', label: 'No', hue: 'sage' },
+  { value: 'unsure', label: 'Not sure', hue: 'gold' },
+  { value: 'undisclosed', label: 'Rather not say', hue: 'lilac' },
+];
+
 const ProfileScreen = ({ navigation }: any) => {
   const { user, setUser, periodEntries } = useAppStore();
 
@@ -52,6 +62,7 @@ const ProfileScreen = ({ navigation }: any) => {
   );
   const [cycleLength, setCycleLength] = useState(user?.cycleLength ?? 28);
   const [periodLength, setPeriodLength] = useState(user?.periodLength ?? 5);
+  const [pcos, setPcos] = useState<PcosStatus>(user?.pcos ?? 'undisclosed');
   const [notice, setNotice] = useState<string | null>(null);
 
   const hasLogs = periodEntries.length > 0;
@@ -61,8 +72,8 @@ const ProfileScreen = ({ navigation }: any) => {
       setNotice('A name to greet you by — anything you like.');
       return;
     }
-    if (!validateCycleInfo(cycleLength, periodLength)) {
-      setNotice('Cycle length runs 21–35 days and a period 2–7. Outside that, log it and let Mensia measure instead.');
+    if (!validateCycleInfo(cycleLength, periodLength, cycleRangeFor(pcos))) {
+      setNotice(`Cycle length runs ${cycleRangeFor(pcos).min}–${cycleRangeFor(pcos).max} days and a period 2–7. Outside that, log it and let Mensia measure instead.`);
       return;
     }
     if (!user) return;
@@ -75,6 +86,7 @@ const ProfileScreen = ({ navigation }: any) => {
       lastPeriodStart: lastPeriodStart ?? user.lastPeriodStart,
       cycleLength,
       periodLength,
+      pcos,
       // averageCycleLength is a *derived* seed, kept in step with the manual
       // value so nothing downstream reads a stale pair.
       averageCycleLength: cycleLength,
@@ -109,6 +121,42 @@ const ProfileScreen = ({ navigation }: any) => {
 
       <Reveal index={1}>
         <Text variant="overline" style={styles.groupLabel}>
+          Your health
+        </Text>
+        <Surface variant="card" style={styles.card}>
+          <Text variant="headline">PCOS or PCOD</Text>
+          <Text variant="caption" tone="secondary" style={styles.pcosLead}>
+            Changes what Mensia expects from your cycle.
+          </Text>
+          <View style={styles.pcosGroup}>
+            {PCOS_ANSWERS.map((a) => (
+              <Chip
+                key={a.value}
+                label={a.label}
+                hue={a.hue}
+                selected={pcos === a.value}
+                onPress={() => {
+                  setPcos(a.value);
+                  setNotice(null);
+                }}
+              />
+            ))}
+          </View>
+          {/*
+            Narrowing the range can strand a value that was legal a moment ago
+            — someone with a 48-day cycle switching to "No" would fail
+            validation on save with no explanation. Saying it here, while the
+            chip is being pressed, beats an error message afterwards.
+          */}
+          {!isPcosAware(pcos) && cycleLength > cycleRangeFor(pcos).max ? (
+            <Text variant="caption" tone="tertiary" style={styles.pcosLead}>
+              Your cycle length of {cycleLength} days is outside the usual range, so it will need
+              adjusting below before this saves.
+            </Text>
+          ) : null}
+        </Surface>
+
+        <Text variant="overline" style={styles.groupLabel}>
           Your cycle
         </Text>
         <Surface variant="card" style={styles.card}>
@@ -116,8 +164,8 @@ const ProfileScreen = ({ navigation }: any) => {
             label="Cycle length"
             unit="days"
             value={cycleLength}
-            min={21}
-            max={35}
+            min={cycleRangeFor(pcos).min}
+            max={cycleRangeFor(pcos).max}
             onChange={(v) => {
               setCycleLength(v);
               setNotice(null);
@@ -167,6 +215,8 @@ const ProfileScreen = ({ navigation }: any) => {
 const styles = StyleSheet.create({
   card: { marginBottom: SPACE.lg },
   groupLabel: { marginBottom: SPACE.md },
+  pcosLead: { marginTop: SPACE.xs },
+  pcosGroup: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.sm, marginTop: SPACE.md },
   note: { marginTop: SPACE.lg },
   actions: { marginTop: SPACE.sm, marginBottom: SPACE.xl },
 });

@@ -19,6 +19,7 @@ import ThemeToggle from '../components/ThemeToggle';
 import { LoadingState } from '../components/States';
 import { useScrollY } from '../components/ScrollContext';
 import { BLOOM, BloomHue, COLORS, CYCLE_PHASES } from '../constants';
+import { describeCycles, predictionCaveat } from '../care/pcos';
 import { SPACE } from '../theme/tokens';
 import { useTheme } from '../theme/useTheme';
 import { useAtmosphere } from '../theme/useAtmosphere';
@@ -33,8 +34,7 @@ import {
   formatCountdown,
   getPredictedNextPeriod,
   daysUntil,
-  deriveCycleContext,
-} from '../utils/cycleCalculations';
+  deriveCycleContext, buildCycleLengths } from '../utils/cycleCalculations';
 
 /**
  * ═══════════════════════════════════════════════════════════════════════════
@@ -181,6 +181,16 @@ const HomeScreen = ({ navigation }: any) => {
   const checkInCount = Number(checkedIn.mood) + Number(checkedIn.symptoms);
 
   /**
+   * Only shown when it changes what the reader should believe. A steady cycle
+   * gets no caveat at all — a note under every prediction is noise, and noise
+   * is what makes people stop reading the ones that matter.
+   */
+  const cycleNote = useMemo(
+    () => predictionCaveat(describeCycles(buildCycleLengths(periodEntries))),
+    [periodEntries]
+  );
+
+  /**
    * Today's Care unlocks only on logged period days. Derived from
    * `periodEntries` rather than from a prediction: a predicted period that has
    * not started is not a period, and unlocking on a guess would put "how heavy
@@ -297,6 +307,21 @@ const HomeScreen = ({ navigation }: any) => {
             icon="drop"
             onPress={() => navigation.navigate('PeriodLogger')}
           />
+
+          {/*
+            The honesty line under the numbers.
+            
+            A predicted date carries an implicit claim of accuracy, and for a
+            cycle that swings 20 days that claim is false. Left unsaid, the
+            person concludes their body is wrong rather than the forecast —
+            which is the specific harm a tracker does to someone with PCOS, and
+            the reason this line exists rather than living in a help article.
+          */}
+          {cycleNote ? (
+            <Text variant="caption" tone="tertiary" style={styles.cycleNote}>
+              {cycleNote}
+            </Text>
+          ) : null}
 
           <View style={styles.metrics}>
             {/* The unit lives in the caption, not the value — "In 7 days" is
@@ -522,6 +547,7 @@ const styles = StyleSheet.create({
   // above, the row is plainly subordinate and the symmetry reads as order
   // rather than as a table.
   metrics: { flexDirection: 'row', gap: SPACE.sm },
+  cycleNote: { marginBottom: SPACE.md },
 
   careCard: { marginBottom: SPACE.h2 },
   careRow: { flexDirection: 'row', alignItems: 'center', gap: SPACE.md },
