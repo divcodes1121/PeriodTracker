@@ -260,6 +260,13 @@ const AnalyticsScreen = () => {
           />
           {moodSeries.length > 1 ? (
             <>
+              {/* Solid vs hollow, not rose vs coral.
+                  These two dots were previously separated by hue alone, which
+                  is the same failure that moved phase identity onto PhaseMark's
+                  silhouettes: rose and coral are neighbours to a deuteranopic
+                  reader, and at 6px there is nothing else to go on. Fill is a
+                  shape difference, so it survives any colour vision and
+                  greyscale. Colour stays as reinforcement. */}
               <View style={styles.legendRow}>
                 <View style={styles.legendItem}>
                   <View style={[styles.legendDot, { backgroundColor: COLORS.primaryDeep }]} />
@@ -268,7 +275,13 @@ const AnalyticsScreen = () => {
                   </Text>
                 </View>
                 <View style={styles.legendItem}>
-                  <View style={[styles.legendDot, { backgroundColor: COLORS.accentDeep }]} />
+                  <View
+                    style={[
+                      styles.legendDot,
+                      styles.legendRing,
+                      { borderColor: COLORS.accentDeep },
+                    ]}
+                  />
                   <Text variant="caption" tone="secondary">
                     Energy
                   </Text>
@@ -355,7 +368,10 @@ const styles = StyleSheet.create({
 
   legendRow: { flexDirection: 'row', gap: SPACE.lg, marginBottom: SPACE.md },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: SPACE.sm },
-  legendDot: { width: 6, height: 6, borderRadius: 3 },
+  // 7px, not 6: a 6px ring has no room for a 1.5px stroke and an interior, so
+  // the hollow variant fills in optically and the shape cue is lost.
+  legendDot: { width: 7, height: 7, borderRadius: 4 },
+  legendRing: { borderWidth: 1.5, backgroundColor: 'transparent' },
 
   freqRow: { flexDirection: 'row', alignItems: 'center', gap: SPACE.md, marginBottom: SPACE.md },
   freqLabel: { width: 92, textTransform: 'capitalize' },
