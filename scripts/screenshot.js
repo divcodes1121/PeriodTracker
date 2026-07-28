@@ -100,6 +100,23 @@ const seed = {
   await page.screenshot({ path: `${OUT}-home.png` });
   console.log('captured', OUT);
 
+  // Home again, scrolled. Everything below the ring -- the insight and reset
+  // panes, the check-in row, the garden -- is off-screen at rest, so a
+  // top-of-page capture silently reviews half a screen. That is the same blind
+  // spot that hid Today's Care and AI Insights entirely.
+  await page.evaluate(() => {
+    const sc = [...document.querySelectorAll('div')].find((e) => e.scrollHeight > e.clientHeight + 200);
+    if (sc) sc.scrollTop = 900;
+  });
+  await new Promise((r) => setTimeout(r, 2000));
+  await page.screenshot({ path: `${OUT}-home-lower.png` });
+  console.log('captured home-lower');
+  await page.evaluate(() => {
+    const sc = [...document.querySelectorAll('div')].find((e) => e.scrollHeight > e.clientHeight + 200);
+    if (sc) sc.scrollTop = 0;
+  });
+  await new Promise((r) => setTimeout(r, 800));
+
   // Navigate for real -- an inactive tab's DOM is still mounted, so querying
   // an element is not proof it is on screen.
   //

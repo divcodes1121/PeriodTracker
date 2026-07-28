@@ -445,19 +445,58 @@ export const AURORA = {
 };
 
 /**
- * Glass. Used sparingly and only where content passes *behind* the surface —
- * the tab bar, the FAB, sheet headers, the escape-player chrome. Glass on a
- * static card is decoration pretending to be depth.
+ * Glass.
+ *
+ * ── Why this app can actually use it, when most cannot ────────────────────
+ *
+ * Glassmorphism fails almost everywhere it is applied, for one reason: a blur
+ * needs something worth blurring. Over a flat fill it produces a slightly
+ * milky rectangle — the effect costs a GPU pass and returns a colour you could
+ * have written as a hex. Mensia is the exception, because `Screen` renders a
+ * live `<Atmosphere/>` behind everything: a graded wash, three drifting
+ * radial-gradient orbs and three parallax petal layers. There is real,
+ * *moving* structure back there for a panel to refract, so glass here reads as
+ * a material rather than as an opacity value.
+ *
+ * ── The four parts, and why all four are needed ───────────────────────────
+ *
+ * The recipe was previously only the first two, which is why glass surfaces
+ * read as "translucent card" rather than as glass:
+ *
+ *   1. **Backdrop blur** — `intensity`.
+ *   2. **A tinted fill** — carries the theme and, more importantly, keeps text
+ *      legible. This is the part that must not be pushed too far for looks:
+ *      the blurred backdrop is *unknown content*, so contrast cannot be
+ *      guaranteed against it. The fill is what the text actually sits on.
+ *   3. **A specular top edge** — light catching the lip of the pane. Without
+ *      it a glass panel has no thickness.
+ *   4. **A hairline edge** — the one place in this design system a border is
+ *      correct. The no-borders rule exists because an outline around a *paper*
+ *      card reads as a sticker; a pane of glass genuinely has an edge, and
+ *      omitting it is what makes a blurred rectangle look like a bug.
+ *
+ * Still used sparingly. Every instance is a blur pass, and glass over nothing
+ * is still decoration pretending to be depth.
  */
 export const GLASS = {
-  tint: 'rgba(255,253,251,0.72)',
+  /**
+   * 0.62, down from 0.72. The atmosphere behind is what makes this read as
+   * glass, and at 0.72 almost none of it came through. Not lower: below ~0.55
+   * the drifting orbs start moving *behind live text*, which is a legibility
+   * problem dressed up as an effect.
+   */
+  tint: 'rgba(255,253,251,0.62)',
   tintStrong: 'rgba(255,253,251,0.88)',
-  tintDark: 'rgba(28,22,31,0.72)',
+  tintDark: 'rgba(28,22,31,0.58)',
   tintDarkStrong: 'rgba(28,22,31,0.88)',
-  border: 'rgba(36,26,32,0.06)',
-  borderDark: 'rgba(255,255,255,0.10)',
-  highlight: 'rgba(255,255,255,0.92)',
-  intensity: 28,
+  /** The pane's edge. Deliberately a real border — see note 4 above. */
+  border: 'rgba(120,70,90,0.10)',
+  borderDark: 'rgba(255,255,255,0.14)',
+  /** Specular lip along the top edge, drawn as a gradient that falls to zero. */
+  highlight: 'rgba(255,255,255,0.75)',
+  highlightDark: 'rgba(255,255,255,0.16)',
+  /** 36, up from 28 — enough that the orbs read as *bokeh* rather than shapes. */
+  intensity: 36,
 };
 
 // ───────────────────────────────────────────────────────────────────────────

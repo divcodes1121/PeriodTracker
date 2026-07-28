@@ -368,9 +368,19 @@ const HomeScreen = ({ navigation }: any) => {
           the point. */}
       <SectionHeader title="Today" style={styles.sectionLabel} />
 
+      {/*
+        Glass, not `quiet`.
+        
+        These two sit in the lower third of Home, which is where the
+        atmosphere's orbs and petal layers are densest — so there is real
+        moving structure for a pane to refract, which is the only condition
+        under which glass is worth its blur pass. They are also secondary to
+        the ring above them, so a *translucent* material is the honest
+        treatment: they belong to the canvas rather than sitting on it.
+      */}
       <Reveal index={4}>
         <Surface
-          variant="quiet"
+          variant="glass"
           lift
           tint={BLOOM.gold.pastel}
           onPress={() => navigation.navigate('AIInsights')}
@@ -393,7 +403,7 @@ const HomeScreen = ({ navigation }: any) => {
 
       <Reveal index={5}>
         <Surface
-          variant="quiet"
+          variant="glass"
           lift
           tint={BLOOM.lavender.pastel}
           onPress={() => navigation.navigate('Reset')}

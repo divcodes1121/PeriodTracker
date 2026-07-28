@@ -143,9 +143,17 @@ const Surface = ({
       // Always clipped now: the rim gradient must follow the corner radius,
       // and it is painted on every raised variant.
       overflow: 'hidden',
+      // The one place a border belongs. A pane of glass has a physical edge;
+      // a paper card does not, which is what the no-borders rule is about.
+      ...(v === 'glass'
+        ? {
+            borderWidth: StyleSheet.hairlineWidth,
+            borderColor: isDark ? GLASS.borderDark : GLASS.border,
+          }
+        : null),
       ...(shadowKey === 'flat' ? {} : shadows[shadowKey]),
     };
-  }, [c, v, g, padded, shadowKey, shadows, wash]);
+  }, [c, v, g, padded, shadowKey, shadows, wash, isDark]);
 
   const onLayout = lift
     ? (e: LayoutChangeEvent) => setTop(e.nativeEvent.layout.y)
@@ -179,10 +187,12 @@ const Surface = ({
    * highlight that fades has no edge to read as an outline — which the palette
    * forbids and a test asserts.
    *
-   * Skipped on `glass`, which gets its separation from the blur, and on
-   * `quiet`, whose whole job is to recede into the atmosphere.
+   * Skipped on `quiet`, whose whole job is to recede into the atmosphere.
+   * **Not** skipped on glass: the specular lip is what gives a pane thickness,
+   * and a blurred rectangle without one reads as a rendering artefact rather
+   * than as a material.
    */
-  const rim = v === 'card' || v === 'hero' || v === 'inset';
+  const rim = v !== 'quiet';
 
   // Backdrops that live *behind* the children: the blur pass for glass, the
   // hue wash for tint, the rim for lit-edge depth. All absolute fills, so
@@ -208,8 +218,14 @@ const Surface = ({
       {rim ? (
         <LinearGradient
           pointerEvents="none"
-          colors={[c.cardRim, 'transparent']}
-          style={[styles.rim, { height: RIM_HEIGHT }]}
+          colors={[
+            v === 'glass' ? (isDark ? GLASS.highlightDark : GLASS.highlight) : c.cardRim,
+            'transparent',
+          ]}
+          // Glass gets a tighter lip. On paper the highlight is light falling
+          // across a broad surface; on glass it is a specular edge, and
+          // spreading it over 28pt turns the pane milky at the top instead.
+          style={[styles.rim, { height: v === 'glass' ? RIM_HEIGHT / 2.5 : RIM_HEIGHT }]}
         />
       ) : null}
     </>

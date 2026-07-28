@@ -328,6 +328,25 @@ ideas reduce to these):
   per screen.** `quiet` is translucent so secondary cards recede *into* the
   atmosphere. `tint` washes a card in a brand hue at ~7%. `lift` opts into
   scroll parallax (opt-in so a long list doesn't allocate twenty nodes).
+- **Depth is two-sided: `cardRim` on top, shadow underneath.** The rim was
+  specified in the palette and never rendered for a long time, so every surface
+  had only the dark half of being raised — which is why they read as *printed
+  on* the page rather than lying on it. It is a gradient falling to zero, never
+  a line; `overflow: hidden` clips it to the radius.
+- **`quiet` is the recessive variant, not the default for grouped content.**
+  It had drifted into being the latter on Settings, Analytics and Symptoms,
+  which meant the substance of those pages was the part designed to disappear.
+  If a card carries the screen's point, it is a `card`.
+- **Glass earns its blur here, and only here.** Glassmorphism fails in most
+  apps because a blur needs something worth blurring, and over a flat fill it
+  returns a colour you could have written as a hex. `Screen` renders a live
+  `<Atmosphere/>` — graded wash, drifting orbs, parallax petals — so there is
+  moving structure to refract. The recipe is **four** parts and was long only
+  two: blur, tinted fill, **specular top lip**, **hairline edge**. That edge is
+  the one correct border in the system: the no-borders rule is about *paper*
+  cards reading as stickers, and a pane of glass physically has an edge. The
+  fill is a legibility floor, not a style choice — the backdrop is unknown
+  content, so text sits on the fill, which is why it stops at ~0.6 alpha.
 - **`Button`** — pill, tonal gradient. Press squashes **and** softens its
   shadow; opacity alone reads as "disabled", the opposite message.
 - **`Text`** (typed variants) · **`Icon`** (56 glyphs, the only icon source) ·
