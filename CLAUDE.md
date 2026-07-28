@@ -6,6 +6,7 @@
 - Expo SDK 56, React Native 0.85, React 19 (new JSX transform — **don't import `React` unless you use `React.FC`/namespace**).
 - TypeScript (strict). Navigation: `@react-navigation` (native-stack + bottom-tabs). State: **Zustand**.
 - UI/motion: `react-native-reanimated` v4, `react-native-svg`, `expo-linear-gradient`, `expo-blur`, `expo-haptics`.
+- Type: **`expo-font` + `@expo-google-fonts/playfair-display` + `@expo-google-fonts/poppins`** — the faces ship with the app rather than resolving to whatever the OS owns. See the typography note under Theme.
 - Persistence: `@react-native-async-storage/async-storage`. Dates: `date-fns`.
 - Reminders: **`expo-notifications`** (local only — no push token, no server).
 - **Unused dependencies were removed** (Firebase x3, lottie, chart-kit, axios, expo-glass-effect, expo-symbols, expo-device, @expo/ui). Unused *JS* is tree-shaken; unused *native* modules are not — they are autolinked into the binary regardless, and Firestore in particular drags in gRPC, leveldb and protobuf. Firebase was doubly dead: the plan is Supabase. Charts are hand-built (see the note in `BarChart`), so `react-native-chart-kit` is gone too.
@@ -13,8 +14,9 @@
 ## Run & verify
 - **Web dev server:** `EXPO_ROUTER_DISABLE_RN_NAVIGATION_CHECK=1 npx expo start --web --port 8082`
   (the flag is required — see Gotchas). Force a bundle compile: `curl .../index.bundle?platform=web&dev=true`.
-- **Typecheck:** `npm run typecheck` (`tsc --noEmit`) — now **fully clean** (the old `expo-image` errors are gone). Test files are excluded from this config — they carry Jest globals the Expo `types` list doesn't include.
-- **Unit tests:** `npm test` (Jest + ts-jest, `testEnvironment: node`, **not** `jest-expo`). Scoped to `src/**/*.test.ts` — the RN-free logic runs without native mocks via `tsconfig.jest.json`. Covers `cycleCalculations.ts` and **`theme/contrast.test.ts`** (WCAG AA audit of the palette — keep it green when touching colors). To test components later, add a separate `jest-expo` project.
+- **Typecheck:** `npm run typecheck` (`tsc --noEmit`) — **fully clean**, and keep it that way. Test files are excluded from this config — they carry Jest globals the Expo `types` list doesn't include.
+- **Lint:** `npm run lint`. **Not clean, and not a regression** — `src/` carries ~75 pre-existing errors, almost all from the React Compiler rules (`Cannot call impure function during render`, `This value cannot be modified`, `Cannot access refs during render`) firing on the animation-heavy escape scenes. Lint *changed files* rather than the tree, or the signal is unusable. Nobody has triaged these; doing so is real work, not a tidy-up.
+- **Unit tests:** `npm test` (Jest + ts-jest, `testEnvironment: node`, **not** `jest-expo`). **296 tests, 10 suites.** Scoped to `src/**/*.test.ts` — the RN-free logic runs without native mocks via `tsconfig.jest.json`. Covers `cycleCalculations.ts` and **`theme/contrast.test.ts`** (WCAG AA audit of the palette — keep it green when touching colors). To test components later, add a separate `jest-expo` project.
 - **Visual check without a device:** headless Chrome screenshot, or `puppeteer-core` (installed `--no-save`) seeding `localStorage['period-tracker-store']` to skip onboarding. Chrome at `C:/Program Files/Google/Chrome/Application/chrome.exe`. Web is a faithful *logic* preview; animations/haptics only feel right on device.
 
 ## Architecture
@@ -35,8 +37,8 @@ Single Zustand store, **persisted** via `persist` + `createJSONStorage(AsyncStor
 
 ### Tiny Escapes — `src/escapes/` + `src/utils/tinyEscapes.ts`
 Calming micro-experiences ("Reset"), NOT a game tab — no scores, timers that judge, or streaks. Architecture:
-- **Metadata + pure logic** in `utils/tinyEscapes.ts` (RN-free, node-tested): `ESCAPES` registry, `DURATIONS`, `recommendEscape(mood, stress)` (stress 5→shatter, 4→zen, mood ≤2→**dandelion**, else **null** — the suggestion must stay rare; a test asserts it can only ever return an id that exists, since a retired id navigates to a blank player), `summarizeResets`, `RAIN_ENVIRONMENTS` + `environmentForCatches` (Rain Catcher's beauty-ramp thresholds). **`MEADOW_STAGES` + `stageForSeeds`** (Dandelion's light-walk, same shape as the Rain Catcher ramp). Aquarium's roster/growth/lighting **and its steering maths** live in **`utils/aquarium.ts`** — `poiLife`, `poiWeight`, `poiBlend`, `chooseSlot` all carry `'worklet'`, so the same tested code runs on the UI thread. That module exists because every Aquarium bug so far was arithmetic invisible to typecheck.
-- **Scenes** in `src/escapes/` (`ZenGarden`, `DandelionWishes`, `Aquarium`, `BubbleTherapy`, `CrystalRelease`, `AuroraSky`, `RainCatcher`; id→component map in `escapes/index.ts`). *Bloom Garden, Star Dust, Rain Window and Kintsugi were retired.* Scene palettes are **fixed, not theme-bound** (a place, not a document). All particle systems are capped + age-pruned; gestures run as worklets with `runOnJS` only at spawn points; haptics throttled. ZenGarden is the reference for scene density and is now a full mini-game: **flowing rake strokes** (drag points → midpoint-quadratic smoothed path, drawn as parallel tine copies offset along the stroke's average normal — dark groove + light lip; 3 styles incl. dashed pebble trail), a **Decorate mode** (tap places stone/flower/leaf/shell/crystal; heavy pieces get raked sand-rings and answer with rings when brushed, flowers shed petals; heavy things sink in the pond), **4 seasons** (full palette records — sand/ink/pond/branch/grass/drift particles — crossfaded by keyed FadeIn; winter hides wildlife, adds snow), a **glass BlurView dock** (rake/decorate/season/smooth + optional sound chip) with toast feedback, and a smooth-sand veil reset. Gesture spawns ignore the dock zone (`inDock`). Static composition (grain, pre-raked waves, koi pond, blossom branch, stepping stones, moss) + ambient motion (koi, ripples, seasonal drift, dragonfly, butterflies, wind-swayed grass, water glints) + touch response that differs by material (rake on sand, ripple on water) all remain. Every scene follows the same three-layer recipe: **environment silhouettes** (hills+moon+grass in Bloom; god rays+kelp in Bubbles; stalactites+floor clusters in Shatter; paper-window light shafts + rice-paper grain in Kintsugi; milky-way band+ringed planet in Cosmos), **ambient inhabitants** (fireflies/pollen, plankton, studio dust + a passing butterfly, twinkles/shooting star), and **event-quality interactions** (flowers unfold in staggered layers + sparkle burst; environment-tinted bubble skins that swell, stretch, then collapse inward behind a double-ring+mist pop; facet-gradient crystal with sweeping shine, glowing cracks, debris, scene-shake + floor-cluster echo on shatter; every ~6th StarDust grain becomes a **permanent pinned star** — you leave a constellation behind, capped at 18).
+- **Metadata + pure logic** in `utils/tinyEscapes.ts` (RN-free, node-tested): `ESCAPES` registry, `DURATIONS`, `recommendEscape(mood, stress)` (stress ≥5→shatter, ≥4→zen, mood ≤2→zen, else **null** — the suggestion must stay rare; a test asserts it can only ever return an id that exists, since a retired id navigates to a blank player), `summarizeResets`, `RAIN_ENVIRONMENTS` + `environmentForCatches` (Rain Catcher's beauty-ramp thresholds). Aquarium's roster/growth/lighting **and its steering maths** live in **`utils/aquarium.ts`** — `poiLife`, `poiWeight`, `poiBlend`, `chooseSlot` all carry `'worklet'`, so the same tested code runs on the UI thread. That module exists because every Aquarium bug so far was arithmetic invisible to typecheck.
+- **Five scenes** in `src/escapes/` (`ZenGarden`, `Aquarium`, `BubbleTherapy`, `CrystalRelease`, `RainCatcher`; id→component map in `escapes/index.ts`). *Bloom Garden, Star Dust, Rain Window, Kintsugi, **Dandelion Wishes** and **Aurora Sky** were retired* — the last two took `MEADOW_STAGES`/`stageForSeeds` with them. Scene palettes are **fixed, not theme-bound** (a place, not a document). All particle systems are capped + age-pruned; gestures run as worklets with `runOnJS` only at spawn points; haptics throttled. ZenGarden is the reference for scene density and is now a full mini-game: **flowing rake strokes** (drag points → midpoint-quadratic smoothed path, drawn as parallel tine copies offset along the stroke's average normal — dark groove + light lip; 3 styles incl. dashed pebble trail), a **Decorate mode** (tap places stone/flower/leaf/shell/crystal; heavy pieces get raked sand-rings and answer with rings when brushed, flowers shed petals; heavy things sink in the pond), **4 seasons** (full palette records — sand/ink/pond/branch/grass/drift particles — crossfaded by keyed FadeIn; winter hides wildlife, adds snow), a **glass BlurView dock** (rake/decorate/season/smooth + optional sound chip) with toast feedback, and a smooth-sand veil reset. Gesture spawns ignore the dock zone (`inDock`). Static composition (grain, pre-raked waves, koi pond, blossom branch, stepping stones, moss) + ambient motion (koi, ripples, seasonal drift, dragonfly, butterflies, wind-swayed grass, water glints) + touch response that differs by material (rake on sand, ripple on water) all remain. Every scene follows the same three-layer recipe: **environment silhouettes** (hills+moon+grass in Bloom; god rays+kelp in Bubbles; stalactites+floor clusters in Shatter; paper-window light shafts + rice-paper grain in Kintsugi; milky-way band+ringed planet in Cosmos), **ambient inhabitants** (fireflies/pollen, plankton, studio dust + a passing butterfly, twinkles/shooting star), and **event-quality interactions** (flowers unfold in staggered layers + sparkle burst; environment-tinted bubble skins that swell, stretch, then collapse inward behind a double-ring+mist pop; facet-gradient crystal with sweeping shine, glowing cracks, debris, scene-shake + floor-cluster echo on shatter; every ~6th StarDust grain becomes a **permanent pinned star** — you leave a constellation behind, capped at 18).
 - **BubbleTherapy ("Bubble Therapy — Breathe. Pop. Relax.") is a sensory experience, not a popping game.** Depth is faked in three tiers so the air reads as *full* cheaply: three parallax `BubbleField` layers (one `Svg` each, circles drawn twice at `y` and `y+h` for a seamless wrap) behind 14 interactive bubbles. Motion is two sine currents at unrelated frequencies + a linear rise, so paths cross and separate organically with **no collision solver**; big bubbles rise slower and wobble less. `rollSpecial()` gives ~1 in 7 bubbles a **special** (rainbow → glitter → healing → golden → galaxy → aurora, descending weight): popping one fires a burst + a **shimmer wave** — `waveX/waveY/waveP` shared values that every other bubble samples in its own worklet (distance to the ring front → glow + lift), so a scene-wide effect costs **zero re-renders**. The deeper three transform the world: healing walks `HEALING_CYCLE` (garden→lavender→cherry) and blooms flowers, golden → sunset, galaxy → moonlit, aurora → aurora sky. **That discovery replaces the brief's cumulative-unlock ladder on purpose** — nothing here tracks how long or how often you return. Seven `ENVIRONMENTS` records carry sky/floor/life/**bubble tints** (skins are drawn from the current sky, so bubbles always belong to it) and crossfade over 2s, prev layer beneath. Breathing mode (dock chip, `breathe` icon) drives a 4-2-6-2 rhythm through the world's scale — visual guidance only, no text. **Reduced Motion is honoured** (`useReducedMotion` → ambient density ×0.4, static fields, no self-breathing). Specials read by *shape* (petals/stars/sparks/rings/swirl/ribbon) not hue, and every bubble keeps a rim stroke, for colour-blind legibility. Own silent `BUBBLE_AUDIO` registry. **No Skia** — the brief asked for it, but it isn't a dependency and every scene here is SVG + Reanimated; 14 bubbles + 3 field layers is the honest 60fps budget, not "200+".
 - **RainCatcher is tending, not arcade.** Drag a weighted umbrella (spring-follow, lag-tilt, catch-dip); a fixed pool of 12 **recycled** raindrops falls on a shared wind sine, and a per-drop `useAnimatedReaction` checks the canopy line (`CATCH_HALF` forgiving) — caught drops splash and water the meadow (every 3rd catch a layered-unfold flower, every 3rd a sprout; pools capped, old blooms **fade into scenery, never pop out**). No hazards, no misses that matter. Cumulative catches walk six palettes — Fresh Meadow→Spring→Cherry→Lavender→Golden→Moonlit (`environmentForCatches`, node-tested) — via a two-layer crossfade: previous `Environment` stays mounted beneath while the new one `FadeIn`s over 1.7s; the garden layer sits outside the crossfade so it persists. Weather/ambience per palette record: clouds, breathing mist, faint spring rainbow, gliding bird (day), fireflies (dusk+), static star field + twinkles (moonlit); hills/ground carry a few px of umbrella-parallax. Own silent `RAIN_AUDIO` registry + mute chip, same pattern as Zen. All skies keep mid-value zeniths so the player's white chrome reads in every environment.
 - **Kintsugi is restoration, not repair-as-task.** A ceramic piece (one of six — cup/bowl/vase/lantern/plate/bird) rests in a golden-hour studio already broken; tracing a fracture draws liquid gold along it. Seams are **`strokeDashoffset` reveals** (dry break + wide gold bloom + core + a bright droplet at the leading edge via `pointAtT`), which is why the gold appears to *flow* rather than fade in along its whole length. Geometry is flat `[x0,y0,…]` polylines in a shared 200×200 piece space; the scene scales that box and maps touches back into it. `utils/kintsugi.ts` holds `PIECES`, `crackCumulative`, `nearestOnCrack`, `pointAtT`, `crackPath` — RN-free and node-tested, each carrying **`'worklet'`** so the *same tested code* runs on the UI thread (the whole trace loop is one worklet; `runOnJS` fires only for haptics and seam events). Tracing is deliberately forgiving: wide catch radius (`FORGIVE`), no need to start at an end, and fill is **monotonic** — gold advances at a capped rate (`FLOW_STEP`) and can never retreat, so a wandering finger costs nothing. Completing every seam plays a ritual (glow, slow `rotateY` turn, blossom) and then fades in a **different** piece, so a session never dead-ends; a `finished` shared value latches so a still-moving finger can't re-fire it. Piece bodies are lit-face + shade-pass SVG (flat vector reads as thrown ceramic only with the shade pass). Own silent `KINTSUGI_AUDIO` registry. **No Skia** — the brief asked for it, but it isn't a dependency and dash-offset seams are sharper and cheaper here than a shader.
@@ -82,7 +84,16 @@ body. Reached from Home's Today's Care card.
 
 ### Navigation — `src/navigation/`
 - `RootNavigator.tsx`: root stack swaps `Onboarding` ↔ `MainTabs` on `showOnboarding || !user`; `EscapePlayer` sits alongside `MainTabs` at the root. Tabs (Home/Calendar/Analytics/Settings) each wrap their own native stack; `PeriodLogger`, `SymptomLogger`, `MoodTracker`, `AIInsights`, `Reset` live only in the Home stack (reached from Home's primary "Log Period" CTA, the quick-action grid, and the "Need a moment?" card).
-- Tab bar: frosted `BlurView` (the one place glass is still used — content scrolls under it), theme-aware; icons are stroke **`Icon`** glyphs that spring + thicken stroke on activation.
+- Tab bar: a **floating frosted pill**, inset from the edges and clear of the
+  bottom (the one place glass is still used — content scrolls under it).
+  **Icon-only**, with the active tab marked by a filled disc: a filled shape
+  survives greyscale and colour blindness where a tint swap on a stroke icon
+  does not, which is the same reasoning behind `PhaseMark`. Floating also fixes
+  the old Android bug more directly than the edge-to-edge bar did — that one had
+  to *grow* by `insets.bottom` so the gesture pill would not swallow its lower
+  half; this one sits above the inset and its height is a constant.
+  `tabBarAccessibilityLabel` is set because there is no longer any visible text
+  — see gotcha #9, the screenshot harness matches on it.
 - **Browser-style back/forward:** `navRef.ts` (nav container ref) + `useNavHistory.ts` (separate Zustand store). It snapshots the full nav state on each distinct page and keeps a pointer; back/forward restore snapshots (`goBack`/`goForward`), a new nav truncates forward entries. Wired in `App.tsx` via `onReady`/`onStateChange`. Rendered by `NavControls.tsx` (chevron `Icon`s on a soft fill, top-left).
 
 ### Theme — `src/theme/` — the **Bloomly** design language
@@ -98,6 +109,27 @@ Full reference: **`docs/BLOOMLY-DESIGN.md`** (audit, IA, motion spec, handoff no
   ≥3:1 for strokes/dots/chart marks), `ink` (the soil, ≥4.5:1 for text and
   filled buttons). Reach for the wrong one and `contrast.test.ts` fails. `PAPER`
   holds the surfaces the palette is tuned against.
+- **Chroma was raised ×1.25 with relative luminance held constant.** Four
+  reference kits side by side all read more alive than this palette did; the
+  hues were not wrong (the garden loop is right) but they were desaturated to
+  the point where rose read dusty and gold read mustard on a warm canvas. The
+  ratios `contrast.test.ts` enforces are a function of luminance *alone*, so
+  holding luminance made every hue materially more vivid without moving a
+  single ratio. **This is the technique to reuse if colour ever needs another
+  pass** — brightening instead would have cost the guarantees. ×1.35 was tried
+  and rejected on sight: sage went acid, gold went neon.
+- **`TINT`** holds the *lit lip* of gold/sage/peach — one step lighter than the
+  pastel, used only as a gradient's opening stop. A ramp from pastel to deep has
+  no highlight and reads as a flat colour that gets darker.
+- **`GRADIENT.ember` / `heroBloom` carry white text, and `HERO_RAMPS` +
+  `contrast.test.ts` audit every stop.** A filled gradient is where a contrast
+  bug hides best: whoever picks the ramp checks the stop under the headline and
+  never the far end, which is where the small eyebrow label sits. `ember` was
+  first written with `coral.deep` because it is the prettier orange — 3.99:1.
+  Its opening stop `#AC5200` is deliberately **not** a `BLOOM` value: written
+  with two ink stops the ramp measured fine and looked like brick, because both
+  ends sat at ~5.9:1 and a gradient with no luminance travel is a flat colour
+  with a hue wobble.
 - **`palette.ts`: never plain white, never plain black.** Canvas is warm white
   (`#FFFAF7`) falling to blush (`#FBEFF1`); card is cream (`#FFFDFB`) — *lighter*
   than the blush it floats on. That ~2% step plus a wide plum-tinted shadow is
@@ -107,8 +139,7 @@ Full reference: **`docs/BLOOMLY-DESIGN.md`** (audit, IA, motion spec, handoff no
   grey drains the warmth out of every pastel laid on it.
 - **`tokens.ts`**: `SPACE` (4-based; `h1`–`h4` are *composition* steps, not
   sizes), `RADIUS` (card 28, hero 34 — rounder than a system default on
-  purpose), `TYPE` (`FONT_DISPLAY` rounded for headings, `FONT` for body;
-  overlines are sentence-case with open tracking, **never all-caps**), `SHADOW`
+  purpose), `TYPE` (see the typography rule below), `SHADOW`
   (warm plum `#7A4356`, wide and faint — black shadow under a blush card reads
   as grey sludge), `MOTION` (+ `springBloom`, the **only** spring allowed to
   overshoot, reserved for things that literally bloom), `BREATH` (4s in / 6s
@@ -116,6 +147,36 @@ Full reference: **`docs/BLOOMLY-DESIGN.md`** (audit, IA, motion spec, handoff no
   `MIN_TAP` 44 / `MIN_TAP_COMFORT` 56.
 - **`usePhaseColor()` / `phaseInk()` / `inkFor()` / `deepFor()`** —
   accessibility-critical surface-safe lookups.
+
+#### ⚠ Typography: the face carries the weight, so never set `fontWeight`
+
+**Playfair Display** (display sizes) + **Poppins** (`headline` down) are
+**bundled** via `@expo-google-fonts/*` and registered in `App.tsx` from
+`FONT_ASSETS`. This replaced `FONT_DISPLAY: 'SF Pro Rounded'`, which resolves on
+**iOS only** — the brand's display voice did not exist on Android or web at all.
+
+**A bundled font ignores `fontWeight`.** Each weight is a separately-named
+family (`Poppins_600SemiBold`), and `fontFamily: 'Poppins_400Regular'` +
+`fontWeight: '700'` gets you, depending on platform, either the regular face
+unchanged or a synthesised fake-bold that wrecks the letterforms. So **every
+entry in `TYPE` names its exact face and none of them set a weight.** Adding a
+weight means adding it to `FONTS` *and* to `FONT_ASSETS`, in that order.
+
+Consequences worth knowing:
+- **The splash gate has three conditions now** — hydration, intro, fonts. An
+  unregistered family renders silently in the platform default, so without the
+  third the app would flash Helvetica and reflow into Playfair, and a reflow on
+  first paint reads as a bug. `SplashBloom` runs `markOnly` until the faces land
+  so the wordmark is never painted twice.
+- **`GLOW` is no longer on by default.** It existed because a 12pt semibold
+  eyebrow had no mass — true when the weight was synthesised from a system face.
+  Against a real Poppins Bold cut the same shadow reads as a slightly
+  out-of-focus screen, which is exactly how the first post-swap screenshot
+  looked. It stays opt-in for labels over gradients, where the backdrop is not
+  a known flat colour.
+- Body sizes dropped ~1pt across the scale: Poppins sets optically larger than
+  the system face at the same nominal size.
+- Overlines stay sentence-case with open tracking, **never all-caps**.
 
 #### ⚠ Phase is carried by SHAPE, not colour — this is not optional
 
@@ -221,6 +282,38 @@ borders anywhere. See **`docs/BLOOMLY-DESIGN.md`** for the full system.
   animation reads as a glitch where a complete one reads as an intro.
 - **`PhaseMark` / `PhaseLegend`** — see the phase-shape rule above.
 - **`Chip`** — opens a small flower behind the icon on select.
+
+**The reference vocabulary** (added in the revamp — four kits' worth of layout
+ideas reduce to these):
+- **`IconChip`** — a glyph in a soft tinted container, and **the single most
+  repeated element in every kit examined**. It existed here three times over
+  (Row's tile, Home's action tiles, TodaysCare's section marks) each with its
+  own maths, which is why one glyph looked different per screen. **The tint rule
+  is asymmetric on purpose:** light mode paints the hue at 12% behind the hue's
+  *ink*; dark mode drops the wash entirely and moves the hue into the *glyph* at
+  full luminance — a 12% warm hue over plum ink is mostly card plus a trace, and
+  any dark yellow is brown. Same finding as `NO_NIGHT_WASH`.
+- **`StatTile`** — a `title1` value against an `overline` label with nothing
+  between. That gap is what lets the eye take a number without reading it.
+  Not `display`: 46pt belongs to the one hero number on a screen, and on a
+  half-width tile it made a ~190pt box whose own label fell below the fold.
+  **Keep `value` to one word** — the unit goes in `caption`, because
+  `adjustsFontSizeToFit` is a **no-op on RN-web** and a long value silently
+  spills there while looking fine on device.
+- **`GradientHero`** — the one filled card a screen gets, `ramp` restricted to
+  `HERO_RAMPS`. Same budget as `Surface variant="hero"`: two and neither is one.
+- **`QuickActions`** — a row of round `IconChip`s. Round = navigates, rounded
+  square = labels content; holding that split is what lets an action be told
+  from a heading without reading either.
+- **`SectionHeader`** — title + optional `View all →`, at **full ink**. A
+  standalone heading is what you navigate by; greying it puts it behind the copy
+  it introduces.
+- **`PhaseCard`** — the reference's two-up phase pair, but carrying `PhaseMark`
+  instead of the bare coloured dot both period-tracker kits use.
+- **`DomeHeader`** — a panel whose bottom edge bows into the page, drawn as
+  **one quadratic**, not two corner radii: the join between two radii is a
+  visible flat spot in the middle of the arc, which is where the eye is.
+  *Built, not yet wired into a screen.*
 - **`States`** — `EmptyState` (says what *will* be here, never what is missing),
   `ErrorState` (**never red** — red is reserved for destructive confirmation;
   spending it on a network hiccup leaves nothing in reserve), `BloomLoader`,
@@ -237,7 +330,7 @@ borders anywhere. See **`docs/BLOOMLY-DESIGN.md`** for the full system.
   scroll parallax (opt-in so a long list doesn't allocate twenty nodes).
 - **`Button`** — pill, tonal gradient. Press squashes **and** softens its
   shadow; opacity alone reads as "disabled", the opposite message.
-- **`Text`** (typed variants) · **`Icon`** (57 glyphs, the only icon source) ·
+- **`Text`** (typed variants) · **`Icon`** (56 glyphs, the only icon source) ·
   **`Reveal`** (`index × MOTION.stagger`).
 
 **Charts — `PetalChart` is ONLY for data indexed by cycle day.** Radial charts
@@ -279,22 +372,27 @@ ode22;$env:PATH"
 8. **Screenshot before you believe it.** `node scripts/screenshot.js <name> [dark]`
    seeds `localStorage` past onboarding and captures Home + every tab + the
    Home-stack screens. Four real bugs in the redesign were invisible to both
-   `tsc` and the 292-test suite and obvious in a screenshot: the plate-not-glow
+   `tsc` and the 296-test suite and obvious in a screenshot: the plate-not-glow
    halo, the sun-not-flower petals, a settings gear that was geometrically the
    same drawing as a sun (two icons from the theme toggle's actual sun), and a
-   canvas tinting peach for a phase that had moved to sage.
-9. **Web UI testing traps** (puppeteer-core, `localStorage['period-tracker-store']` seeding). Two ways a test lies and reports green: (a) **inactive tab screens stay mounted in the DOM**, so finding an element is *not* proof it is visible — navigate for real (tabs are `[role="tab"]` matched by text) before asserting; (b) **puppeteer's auto-scroll does not work inside RN-web ScrollViews** — clicks on below-the-fold elements get clamped to the viewport edge and land on the floating tab bar, silently navigating elsewhere. `scrollIntoView({block:'center'})` then click by `boundingBox` centre. Also: `git worktree` gets no `node_modules` and a plain symlink fails on Windows without elevation, so every commit "fails" typecheck identically (if *all* results are the same failure, suspect the harness, not the code).
+   canvas tinting peach for a phase that had moved to sage. The revamp added
+   three more: a hero gradient that measured fine and looked like brick (no
+   luminance travel between its stops), two stat tiles whose numbers sat on
+   different baselines, and a value overflowing its tile because
+   `adjustsFontSizeToFit` is a no-op on RN-web.
+9. **Web UI testing traps** (puppeteer-core, `localStorage['period-tracker-store']` seeding). Two ways a test lies and reports green: (a) **inactive tab screens stay mounted in the DOM**, so finding an element is *not* proof it is visible — navigate for real before asserting — and tabs are matched by **`aria-label`, not visible text**, since the bar went icon-only and `innerText` is now empty for every tab; (b) **puppeteer's auto-scroll does not work inside RN-web ScrollViews** — clicks on below-the-fold elements get clamped to the viewport edge and land on the floating tab bar, silently navigating elsewhere. `scrollIntoView({block:'center'})` then click by `boundingBox` centre. Both `page.goto` calls need the long timeout, not just the seeded one — the dev bundle is ~8MB and Metro can take 20s+ to serve a cold one, so the default 30s fails in a way that looks exactly like a broken page. Also: `git worktree` gets no `node_modules` and a plain symlink fails on Windows without elevation, so every commit "fails" typecheck identically (if *all* results are the same failure, suspect the harness, not the code).
 10. **DANGER — never junction `node_modules` into a git worktree.** The obvious fix for #8 is `New-Item -ItemType Junction` pointing at the real `node_modules`. Do **not**: `git worktree remove --force` (and `rm -rf`) recurse *through* the junction and delete the real directory's contents, wiping the project's install. This has already happened once. To typecheck an old commit, either `npm ci` inside the worktree, or check out the commit in place, or just trust the branch-level check. Recovery is `npm ci` (~2 min) — nothing is lost as long as work is committed, which is a good reason to commit before archaeology.
 
 ## Done
 
 Persistence + hydration · onboarding · symptom-log/cycle-math separation ·
-period logging + derived cycle context · Tiny Escapes (7 scenes + player +
-adaptive suggestion + check-out loop) · browser-style back/forward · glass tab
-bar · RN-web `Alert` dead-action fixes · unit tests for `cycleCalculations`,
-`tinyEscapes`, `aquarium`, `reminders`, `atmosphere`, `garden` + the contrast
-audit · **Today's Care** (evidence + safety triage + nutrition, English foods
-and NHS figures) (**292 tests, typecheck clean**).
+period logging + derived cycle context · Tiny Escapes (5 scenes + player +
+adaptive suggestion + check-out loop) · browser-style back/forward · floating
+glass tab bar · on-device reminders · RN-web `Alert` dead-action fixes · unit
+tests for `cycleCalculations`, `tinyEscapes`, `aquarium`, `reminders`,
+`atmosphere`, `garden` + the contrast audit · **Today's Care** (evidence +
+safety triage + nutrition, English foods and NHS figures)
+(**296 tests, typecheck clean**).
 
 ### The Bloomly redesign — complete
 
@@ -311,12 +409,48 @@ product decisions and in two cases a backend; direction is settled in
 `docs/BLOOMLY-DESIGN.md` §15): Sign In, Community, Premium, Journal,
 Notifications centre, Profile.
 
-**One open decision:** `FONT_DISPLAY` resolves to SF Pro Rounded on iOS only.
-Bundling a rounded family (Nunito/Quicksand) via `expo-font` is a one-constant
-change — left as a bundle-size and licensing call rather than made.
+~~**One open decision:** `FONT_DISPLAY` resolves to SF Pro Rounded on iOS
+only.~~ — **decided, and not in the direction that note assumed.** The app
+bundles **Playfair Display + Poppins** (both SIL OFL). The brief had weighed a
+*rounded* family; the reference kits argued for an editorial serif instead, and
+Playfair is what the "Bloom" kit itself specifies. See the typography rule under
+Theme — it was not the one-constant change that note predicted, because bundled
+faces ignore `fontWeight`.
+
+### The reference revamp — in progress
+
+Driven by four supplied reference kits (a meditation app, two period trackers,
+and a complete "Bloom" brand kit that publishes its own palette and type). They
+agree on nine things, and that intersection is the target: rose primary · warm
+off-white canvas · rounded borderless cards · circular icon chips · floating
+pill tab bar · big-number stat tiles · gradient hero card · `Section header +
+View all` · quick-actions row.
+
+**Done:** bundled type · ×1.25 chroma · hero gradient ramps + their audit ·
+`IconChip` `StatTile` `SectionHeader` `QuickActions` `GradientHero` `PhaseCard`
+`DomeHeader` · floating pill tab bar · **Home** rebuilt (eight blocks → five) ·
+Analytics legend carried by shape.
+
+**Not yet:** Onboarding (`DomeHeader` + editorial display type) · Today's Care ·
+Settings · Reset · Mood · Symptoms · Period logger · AI Insights · the
+local-only content additions (health topics, glossary, PCOS self-assessment,
+doctor prep — all following the `src/care/` pattern) · **the rename**, which is
+deliberately last and waiting on a name.
+
+**Ruled out from the kits, deliberately:** streaks (two of the four push them —
+see `TodaysGarden`), Yoga/Workouts (removed in `2ea755e`; the reasons still
+hold), Shop / Pregnancy Hub / partner sync (need a backend and break the
+local-only privacy story), and the bare-coloured-dot phase legends both period
+trackers use.
 
 ## Not done / next (roadmap order)
-1. **Notifications** — `src/services/notifications.ts` (empty `services/` folder), on-device period/log reminders via `expo-notifications`. Now unblocked: there is real logged data to remind against.
+1. ~~**Notifications**~~ — **built.** `src/services/notifications.ts` is the only
+   place that touches `expo-notifications`, kept as a thin adapter; *what* to
+   schedule and *when* lives in the RN-free, node-tested `utils/reminders.ts`.
+   Local only — no push token, no server. Permission is requested **late**, when
+   the Settings toggle is switched on, because a permission dialog fired at
+   launch gets denied and iOS only lets you ask once. `notifications.web.ts` is
+   the no-op web shim.
 2. **Backend/auth** — **deferred on purpose.** Local-only is the privacy selling point, and there's no point syncing until the on-device data model settles. When it's time: **Supabase** (SQL + RLS) over Firebase for the privacy story, despite Firebase already being in deps. Then cloud sync, account + in-app data deletion (store requirement).
 3. Apple Health / Health Connect, partner sharing, PDF export, widgets.
 4. Sentry; CI/CD (EAS Build/Submit/Update).

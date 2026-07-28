@@ -26,9 +26,14 @@ for every EAS profile in `eas.json`.
 
 | | |
 |---|---|
-| `npm test` | 292 unit tests (Jest, node env) |
+| `npm test` | 296 unit tests (Jest, node env) |
 | `npm run typecheck` | `tsc --noEmit` |
-| `node scripts/screenshot.js <name> [dark]` | headless visual check |
+| `npm run lint` | eslint — see the note in CLAUDE.md, the tree is not clean |
+| `node scripts/screenshot.js <name> [dark]` | headless visual check, light or dark |
+
+Screenshots land as PNGs in the repo root and are gitignored. Take one before
+believing a visual change — several real bugs in this project were invisible to
+both `tsc` and the full suite, and obvious in an image.
 
 ---
 
@@ -57,14 +62,20 @@ are on Node 22 — 21.x breaks Metro's error reporter and misreports real errors
 src/
   care/         Today's Care — evidence, safety triage, nutrition
   components/   the Bloomly component library (BloomRing, MoodBloom, …)
-  escapes/      Tiny Escapes — calming micro-experiences
+  escapes/      Tiny Escapes — five calming micro-experiences
   navigation/   react-navigation stacks + tabs
   screens/      one file per screen
+  services/     on-device notifications (the only expo-notifications caller)
   store/        single persisted Zustand store
   theme/        palette, tokens, atmosphere
-  utils/        RN-free logic (cycle maths, garden, …) — the tested part
+  utils/        RN-free logic (cycle maths, garden, reminders, …) — the tested part
 docs/           BLOOMLY-DESIGN.md — the full design system
 ```
+
+The tested part is deliberate: anything that is *arithmetic* or *content* lives
+in `utils/` or `care/` as an RN-free module with a node test, and the component
+that renders it stays thin. That is why 296 tests run in ~4s with no native
+mocks.
 
 **Note this project does NOT use file-based routing** despite `expo-router`
 being present transitively. Navigation is `@react-navigation`, wired in

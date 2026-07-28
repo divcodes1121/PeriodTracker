@@ -148,6 +148,44 @@ Both ends of the canvas gradient are tested. A label that clears AA at the top
 of the page and fails at the bottom is still a failure — it just fails
 somewhere nobody screenshotted.
 
+### 3.2 Raising chroma without touching contrast
+
+Every hue was rotated up **×1.25 in chroma with its relative luminance held
+constant**, and the technique matters more than the number.
+
+The ratios in §3.1 are a function of **luminance alone**. Hold luminance and a
+hue can be made materially more vivid without moving a single contrast
+guarantee: pastels still clear 4.5:1 on plum and still sit under it on cream,
+inks still carry white, deeps still clear 3:1. Brightening — the intuitive move
+— would have cost all of it.
+
+The prompt was four reference kits that all read more alive side by side. The
+hues were not wrong (the garden loop is right); they were desaturated to the
+point where rose read *dusty* and gold read *mustard* against a warm canvas.
+**×1.35 was tried and rejected on sight**: sage went acid and gold went neon,
+and "never yellow-neon" is a rule in the palette itself.
+
+### 3.3 Gradients under white text
+
+`GRADIENT.ember` and `heroBloom` fill hero cards, so white sits on them. Both
+are listed in `HERO_RAMPS`, and `contrast.test.ts` walks **every stop** against
+white.
+
+That audit is not ceremony. A filled gradient is where a contrast bug hides
+best: whoever picks the ramp checks the stop under the headline and never the
+far end — which is exactly where the small eyebrow label sits. `ember` was
+first written with `coral.deep`, the prettier orange, at **3.99:1**.
+
+Two rules fell out of building it:
+
+- **Draw stops from `deep`/`ink`, never `pastel`.** Also asserted by test.
+- **A ramp needs luminance travel, not just hue travel.** Written with two ink
+  stops `ember` measured fine and looked like brick — both ends sat at ~5.9:1,
+  and a gradient with no value difference is a flat colour with a wobble in it.
+  Its opening stop `#AC5200` is deliberately not a `BLOOM` value: it is the most
+  saturated true orange (hue 29°) that still clears AA on white, found by
+  sweeping the space rather than nudging a swatch.
+
 ### 3.2 The palette
 
 | Hue | pastel | deep | ink |
@@ -286,47 +324,83 @@ reduced beauty.
 
 `src/theme/tokens.ts`
 
-Two faces. `FONT` (system) for body; `FONT_DISPLAY` (rounded) for headings —
-roundness in the letterforms separates "friendly" from "clinical" faster than
-any amount of colour.
+Two **bundled** faces: **Playfair Display** for display sizes, **Poppins** from
+`headline` down. Both SIL OFL, shipped via `@expo-google-fonts/*`.
 
-| Variant | Size / line | Weight | Tracking | Use |
+This replaced a rounded system stack. The reasoning changed twice and both
+turns are worth recording:
+
+1. The original intent was *roundness* — friendly rather than clinical. But
+   `FONT_DISPLAY` named SF Pro Rounded, which resolves on **iOS only**, so on
+   Android and web the brand's display voice did not exist at all. The system
+   stack was not delivering the idea it was chosen for.
+2. The revamp's reference kits argued for an **editorial serif** instead, and
+   the "Bloom" kit specifies Playfair by name. Serif is a sharper, more
+   grown-up register than rounded — a deliberate trade of *soft* for
+   *premium*, and the one decision here most worth revisiting on real
+   feedback. It is a one-constant reversal.
+
+Poppins takes everything small because a display serif at 13pt loses far more
+legibility than it buys personality.
+
+| Variant | Face | Size / line | Tracking | Use |
 |---|---|---|---|---|
-| `display` | 46 / 50 | 700 | −1.4 | hero numerals only |
-| `title1` | 33 / 40 | 700 | −0.7 | screen titles |
-| `title2` | 27 / 34 | 700 | −0.5 | phase names |
-| `title3` | 22 / 29 | 600 | −0.35 | greeting, card heroes |
-| `headline` | 17 / 23 | 600 | −0.2 | card headings, rows |
-| `body` | 16 / 25 | 400 | −0.1 | prose |
-| `callout` | 15 / 22 | 400 | −0.1 | supporting |
-| `subhead` | 14 / 20 | 500 | 0 | labels |
-| `caption` | 13 / 19 | 400 | 0 | captions |
-| `overline` | 12 / 16 | 600 | +0.4 | eyebrows |
+| `display` | Playfair 700 | 46 / 52 | −0.8 | hero numerals only |
+| `title1` | Playfair 700 | 33 / 41 | −0.4 | screen titles, stat values |
+| `title2` | Playfair 700 | 27 / 35 | −0.25 | phase names |
+| `title3` | Playfair 600 | 22 / 30 | −0.15 | greeting, card heroes |
+| `headline` | Poppins 600 | 17 / 23 | −0.2 | card headings, rows |
+| `body` | Poppins 400 | 15 / 24 | −0.1 | prose |
+| `callout` | Poppins 400 | 14 / 21 | −0.1 | supporting |
+| `subhead` | Poppins 500 | 13 / 19 | 0 | labels |
+| `caption` | Poppins 400 | 12 / 18 | 0 | captions |
+| `overline` | Poppins 700 | 11 / 15 | +0.5 | eyebrows |
 
-Two decisions worth keeping:
+**There is no `fontWeight` column, and that is the rule.** A bundled font
+ignores `fontWeight` — each weight is a separately-named family, and asking for
+regular-plus-700 yields either the regular face unchanged or a synthesised
+fake-bold that wrecks the letterforms. Every entry names its exact face.
+Adding a weight means adding it to `FONTS` *and* `FONT_ASSETS`.
 
-- **Line heights run generous (~1.5 on body)** because Bloomly is read while
+Four decisions worth keeping:
+
+- **Line heights run generous (~1.6 on body)** because Bloomly is read while
   tired, in bed, one-handed.
 - **Overlines are sentence case with open tracking, not SCREAMING CAPS.**
   All-caps is the single most institutional thing a soft app can do, and it
-  costs legibility at 12pt for nothing.
+  costs legibility at 11pt for nothing.
+- **Sizes dropped ~1pt across the small end.** Poppins sets optically larger
+  than the system face at the same nominal size; keeping the old numbers
+  inflated every screen.
+- **Tracking loosened at display sizes and stayed tight at small ones.** The
+  old negatives were tuned for SF Pro Rounded, whose wide round bowls tolerate
+  being pulled together. Playfair already sets tight and has serifs that need
+  somewhere to land — at −1.4 the 46pt numerals collided. Poppins has the
+  opposite problem, being geometric and wide, so body keeps its negative
+  tracking to stop prose sprawling.
 
 Display sizes use the rounded face; everything from `headline` down uses the
 system face, because a rounded face at 13pt loses more legibility than it gains
 warmth.
 
-### Rounded-face status — the one open item
+### Face status — resolved
 
-`FONT_DISPLAY` resolves to SF Pro Rounded on iOS (ships with the OS), to
-`sans-serif-medium` on Android (no rounded system face exists), and to a
-rounded stack on web. Where the name doesn't resolve the platform falls back to
-the system face — degraded, never broken.
+The faces are **bundled**, not system-resolved. `FONT_ASSETS` in `tokens.ts` is
+the single list; `App.tsx` registers it through `useFonts` and the splash holds
+until it lands. On web a fallback stack is appended to each family so a failed
+fetch degrades to a system face rather than breaking.
 
-**The upgrade is one line.** Bundle a rounded family (Nunito or Quicksand both
-suit) via `expo-font` and set the constant to its family name. Nothing else
-changes, because every string goes through `components/Text` and every heading
-reads `TYPE.*`. This is deliberately left as a decision rather than made,
-because bundling a font family is a bundle-size and licensing call.
+This closed a real gap rather than a cosmetic one: the previous `FONT_DISPLAY`
+named SF Pro Rounded, which exists on **iOS only**, so two of three platforms
+never rendered the brand's display voice at all.
+
+What the old note here predicted — "the upgrade is one line" — was wrong in one
+important way, and the correction is the thing to remember: **a bundled face
+ignores `fontWeight`**, so it was not a constant swap but a rewrite of every
+`TYPE` entry to name an exact face. See §5.
+
+Still true: every string goes through `components/Text` and every heading reads
+`TYPE.*`, so changing the faces themselves touches no screen.
 
 ---
 
@@ -499,11 +573,27 @@ font size, a radius or a shadow.
 | `SplashBloom` | Three petal rings opening outside-in. |
 | `Illustration` | §8. |
 
+### The reference vocabulary
+Added in the revamp. Four kits' worth of layout ideas reduce to these, and
+between them they replaced a lot of hand-rolled one-offs.
+
+| Component | Notes |
+|---|---|
+| `IconChip` | A glyph in a soft tinted container — **the single most repeated element in every kit examined**, and previously implemented three separate times here, which is why one glyph looked different per screen. **The tint rule is asymmetric on purpose:** light paints the hue at 12% behind that hue's *ink*; dark drops the wash and moves the hue into the *glyph* at full luminance. A 12% warm hue over plum ink is mostly card plus a trace, and any dark yellow is brown. `round` = navigates, rounded square = labels content. |
+| `StatTile` | A `title1` value against an `overline` label with **nothing between**. The gap is what lets the eye take a number without reading it. Not `display` — 46pt is the one hero number on a screen, and on a half-width tile it made a ~190pt box whose label fell below the fold. **Keep `value` to one word;** the unit goes in `caption`. |
+| `GradientHero` | The one filled card a screen gets, `ramp` restricted to `HERO_RAMPS`. Same budget as `Surface variant="hero"`. |
+| `QuickActions` | A row of round chips. Replaced three full-width action cards, which read as three more content blocks rather than as a toolbar. |
+| `SectionHeader` | Title + optional `View all →`, at **full ink** — a standalone heading is what you navigate by, and greying it puts it behind the copy it introduces. |
+| `PhaseCard` | The kits' two-up phase pair, carrying `PhaseMark` instead of the bare coloured dot both period trackers use. *Not yet wired into a screen.* |
+| `DomeHeader` | A panel whose bottom edge bows into the page, drawn as **one quadratic** — the join between two corner radii is a visible flat spot in the middle of the arc, which is where the eye is. *Not yet wired into a screen.* |
+
 ### Controls
-`Button` (pill, tonal gradient, press squashes *and* softens its shadow — opacity alone reads as "disabled", the opposite message) · `Chip` (opens a small flower behind the icon on select) · `Toggle` · `Severity` · `Stepper` · `Pill` · `Row` · `TextField` · `DateField` · `Notice`
+`Button` (pill, tonal gradient, press squashes *and* softens its shadow — opacity alone reads as "disabled", the opposite message) · `Chip` (opens a small flower behind the icon on select) · `Toggle` · `Severity` · `Stepper` · `Pill` · `Row` (consumes `IconChip`; its separator inset reads `CHIP_SIZES` rather than a literal) · `TextField` · `DateField` · `Notice`
 
 ### Data
-`PetalChart` (§13) · `BarChart` · `Sparkline` · `MetricCard` · `InsightCard` · `AnimatedNumber` · `GhostChart`
+`PetalChart` (§13) · `BarChart` · `Sparkline` · `StatTile` · `InsightCard` · `AnimatedNumber` · `GhostChart`
+
+*`MetricCard` was removed — `StatTile` supersedes it.*
 
 ### States
 `EmptyState` · `ErrorState` · `LoadingState` · `BloomLoader` · `Shimmer`
@@ -615,7 +705,7 @@ phase with amplitude derived from its own height. Fourteen plants, one node.
 |---|---|---|
 | indexed by **cycle day** | `PetalChart` | a cycle is a closed loop |
 | everything else | `BarChart` / `Sparkline` | ordinary magnitude / trend |
-| a single headline | `MetricCard` | not every number is a chart |
+| a single headline | `StatTile` | not every number is a chart |
 
 **`PetalChart` is only ever used for values indexed by cycle day.** Radial charts
 are usually a mistake — they distort area and are chosen because they look good.
@@ -708,7 +798,7 @@ Implemented and following the language:
 | **Mood** | Nine named feelings; the card washes to the chosen feeling's hue and that bloom grows an aura and breathes. The rest of the form doesn't exist until a feeling is picked. |
 | **Analytics** | Cycle stats, bar series, prediction confidence, mood/energy sparklines. |
 | **Insights** | AI cards with tone badge, confidence meter, sparkline evidence, "why this" disclosure. |
-| **Reset** | Seven calming scenes as full-bleed art cards with living miniature previews. |
+| **Reset** | Five calming scenes as full-bleed art cards with living miniature previews. |
 | **Period Logger** | The only writer of `periodEntries`. |
 | **Settings** | Grouped rows, theme, privacy, data. |
 
@@ -812,7 +902,7 @@ src/
 │   ├── garden.ts             garden mechanic  (+ .test.ts)
 │   ├── tinyEscapes.ts        Reset registry   (+ .test.ts)
 │   └── aquarium.ts           worklet maths    (+ .test.ts)
-└── escapes/               the seven calming scenes
+└── escapes/               the five calming scenes
 ```
 
 ### Rules that will bite you
@@ -882,7 +972,11 @@ to both the typechecker and the test suite, and obvious in a screenshot.
 
 | Item | Status |
 |---|---|
-| Bundle a rounded display face | Decision, not work. One constant. §5. |
+| ~~Bundle a rounded display face~~ | **Done, and not rounded.** Playfair Display + Poppins are bundled. §5 records why the direction changed and how to reverse it. |
+| Serif vs rounded display register | The live judgement call. Playfair reads premium and editorial; the brand's stated adjective is *gentle*. Revisit on real feedback — one constant. §5. |
+| Revamp screens still on the old composition | Onboarding, Today's Care, Settings, Reset, Mood, Symptoms, Period logger, AI Insights. Home is the built reference; the vocabulary (§10) exists for the rest. |
+| `DomeHeader`, `PhaseCard` | Built and documented, not yet wired into a screen. |
+| App rename | Deferred deliberately, waiting on a name. Touches `app.json`, `package.json`, the wordmark and every doc. |
 | Tablet two-column layouts | Specified §16, not built. Column cap already prevents the worst failure. |
 | Sign In / Community / Premium / Journal | Specified §15, blocked on product + backend. |
 | `upsertSymptomLog` doesn't dedupe by type | Pre-existing bug, unrelated to the redesign. Re-logging cramps on one day stores it twice. |
