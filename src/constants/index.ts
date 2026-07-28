@@ -492,9 +492,17 @@ export const GLASS = {
   /** The pane's edge. Deliberately a real border — see note 4 above. */
   border: 'rgba(120,70,90,0.10)',
   borderDark: 'rgba(255,255,255,0.14)',
-  /** Specular lip along the top edge, drawn as a gradient that falls to zero. */
-  highlight: 'rgba(255,255,255,0.75)',
-  highlightDark: 'rgba(255,255,255,0.16)',
+  /**
+   * Specular lip along the top edge, drawn as a gradient that falls to zero.
+   *
+   * 0.22, down from 0.75. At the higher value the gradient's first row is
+   * effectively opaque white, so instead of light *catching* the edge it drew a
+   * hard white line across the top of the pane — the eye reads that as a
+   * misplaced divider, not as a material. A specular edge has to be barely
+   * there; if you can see where it starts, it is too strong.
+   */
+  highlight: 'rgba(255,255,255,0.22)',
+  highlightDark: 'rgba(255,255,255,0.09)',
   /** 36, up from 28 — enough that the orbs read as *bokeh* rather than shapes. */
   intensity: 36,
 };

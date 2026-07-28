@@ -190,14 +190,33 @@ export const lightPalette: ThemePalette = {
 };
 
 export const darkPalette: ThemePalette = {
-  // Plum ink. Night in the garden, not a server room.
-  bg: '#120E14',
-  bgDeep: '#17111A',
-  bgSecondary: '#181219',
-  card: '#1C161F',
-  cardElevated: '#251E29',
-  cardQuiet: 'rgba(28,22,31,0.66)',
-  cardGlass: 'rgba(28,22,31,0.74)',
+  /**
+   * Plum ink. Night in the garden, not a server room.
+   *
+   * ── Canvas down, cards up ────────────────────────────────────────────────
+   *
+   * The two moved in opposite directions on purpose. Dark mode read as one
+   * undifferentiated dark mass: the canvas at #120E14 and the card at #1C161F
+   * are close enough that a card had to be found rather than seen, and the
+   * feedback was simply that everything was "very dark".
+   *
+   * Dropping the canvas and lifting the card widens the gap from both ends at
+   * once, which is the only way to get separation without making the night
+   * itself pale. The canvas also picks up indigo (#0E0A16) so the plum has
+   * somewhere cool to sit against, and the cards gain violet (#261E30) so they
+   * read as *lit* panes rather than as grey.
+   *
+   * Lifting the card costs pastel-on-card contrast, which `contrast.test.ts`
+   * enforces at 4.5:1 — checked before changing it: the worst pastel (coral)
+   * goes 7.76 → 7.01, so there is a wide margin left.
+   */
+  bg: '#0E0A16',
+  bgDeep: '#160F24',
+  bgSecondary: '#1A1327',
+  card: '#261E30',
+  cardElevated: '#302645',
+  cardQuiet: 'rgba(38,30,48,0.66)',
+  cardGlass: 'rgba(38,30,48,0.68)',
   cardRim: 'rgba(255,255,255,0.08)',
   cardBorder: 'transparent',
   canvasTint: 'rgba(231,115,151,0.08)',
@@ -225,7 +244,7 @@ export const darkPalette: ThemePalette = {
 
   scrim: 'rgba(9,6,11,0.62)',
 
-  auroraBackdrop: ['#120E14', '#161018', '#1A121D', '#1E1522'],
+  auroraBackdrop: ['#0E0A16', '#130D1E', '#180F28', '#1E1332'],
   auroraOrbs: [
     'rgba(231,115,151,0.16)',
     'rgba(188,163,222,0.15)',

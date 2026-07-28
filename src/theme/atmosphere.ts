@@ -286,9 +286,14 @@ export function atmosphere({
   // Orbs. Dark needs more alpha to lift light off a near-black canvas; light
   // needs less, because a wash on warm paper has far less headroom before it
   // stops being atmosphere and starts being a stain.
-  const orbA = isDark ? 0.17 : 0.1;
-  const orbB = isDark ? 0.15 : 0.085;
-  const orbC = isDark ? 0.1 : 0.06;
+  // Dark alphas raised (0.17/0.15/0.10 -> 0.28/0.24/0.17). On a canvas that is
+  // now genuinely dark, the old values left the orbs as a suggestion — the
+  // night read as flat black rather than as a room with light in it, which is
+  // the whole point of the layer. Light is unchanged: warm paper has far less
+  // headroom before a wash stops being atmosphere and starts being a stain.
+  const orbA = isDark ? 0.28 : 0.1;
+  const orbB = isDark ? 0.24 : 0.085;
+  const orbC = isDark ? 0.17 : 0.06;
   const bandScale = isDark ? dark.tint : light.tint;
 
   const rgba = (alpha: number) => `${p.glow}${(alpha * bandScale).toFixed(3)})`;

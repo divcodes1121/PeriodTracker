@@ -73,11 +73,20 @@ const StatTile = ({ value, label, icon, hue, caption, onPress, style }: StatTile
       <Text variant="title1" tabular numberOfLines={1} adjustsFontSizeToFit>
         {value}
       </Text>
-      <Text variant="overline" tone="secondary" style={styles.label}>
+      {/*
+        `numberOfLines={1}` on both, and it is structural rather than cosmetic.
+        Two tiles sit side by side and stretch to a shared height, so a label
+        that wraps in one and not the other pushes that tile's caption a line
+        down and the pair stops being symmetrical — which is exactly what
+        "Fertile window" did next to "Cycle day". Locking each to one line means
+        no future copy change can reintroduce it; the label just has to be
+        short, which it should be anyway.
+      */}
+      <Text variant="overline" tone="secondary" style={styles.label} numberOfLines={1}>
         {label}
       </Text>
       {caption ? (
-        <Text variant="caption" tone="tertiary" style={styles.caption}>
+        <Text variant="caption" tone="tertiary" style={styles.caption} numberOfLines={1}>
           {caption}
         </Text>
       ) : null}

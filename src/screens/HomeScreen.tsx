@@ -303,7 +303,7 @@ const HomeScreen = ({ navigation }: any) => {
                 three words wide and overflows a half-width tile at display
                 size. See the note on StatTile's `value`. */}
             <StatTile
-              label="Fertile window"
+              label="Fertile"
               value={
                 cycle.fertility.daysFromNow < 0 ? 'Open' : `${cycle.fertility.daysFromNow}`
               }

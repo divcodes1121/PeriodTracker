@@ -231,9 +231,24 @@ const Surface = ({
     </>
   );
 
+  /**
+   * `style` goes on whichever node is the **outermost**, which is the whole
+   * point rather than a detail.
+   *
+   * Callers pass layout through `style` — `flex: 1`, margins, `alignSelf`. With
+   * `onPress` set this component wraps itself in a `Pressable`, and the style
+   * used to stay on the inner view, so that `flex: 1` was being applied to a
+   * child of an element that had no flex itself. The Pressable then sized to
+   * its content and the card could not fill its share of a row: Home's two stat
+   * tiles sat squeezed against the left with a third of the row empty beside
+   * them, which looked like a tile-width bug and was really a wrapper bug.
+   *
+   * The inner view keeps `base` (background, radius, padding, shadow) and the
+   * press transform; it fills the Pressable, so nothing else moves.
+   */
   const inner = (
     <Animated.View
-      style={[base, lift || onPress ? animated : null, style]}
+      style={[base, lift || onPress ? animated : null, onPress ? null : style]}
       onLayout={onLayout}
     >
       {backdrop}
@@ -245,6 +260,7 @@ const Surface = ({
 
   return (
     <Pressable
+      style={style}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       accessibilityHint={accessibilityHint}
