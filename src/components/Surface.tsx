@@ -232,23 +232,34 @@ const Surface = ({
   );
 
   /**
-   * `style` goes on whichever node is the **outermost**, which is the whole
-   * point rather than a detail.
+   * With `onPress`, the **flex keys only** are lifted to the Pressable wrapper.
+   * Everything else in `style` stays on the inner view.
    *
-   * Callers pass layout through `style` — `flex: 1`, margins, `alignSelf`. With
-   * `onPress` set this component wraps itself in a `Pressable`, and the style
-   * used to stay on the inner view, so that `flex: 1` was being applied to a
-   * child of an element that had no flex itself. The Pressable then sized to
-   * its content and the card could not fill its share of a row: Home's two stat
-   * tiles sat squeezed against the left with a third of the row empty beside
-   * them, which looked like a tile-width bug and was really a wrapper bug.
+   * Both halves of that were learned the hard way, one bug each:
    *
-   * The inner view keeps `base` (background, radius, padding, shadow) and the
-   * press transform; it fills the Pressable, so nothing else moves.
+   * `flex` has to move **out**. A pressable Surface is wrapped in a Pressable,
+   * so `flex: 1` applied to the inner view was being given to the child of an
+   * element that had no flex itself; the Pressable sized to its content and the
+   * card could not claim its share of a row. Home's two stat tiles sat squeezed
+   * against the left with a third of the row empty — a wrapper bug that looked
+   * like a tile-width bug.
+   *
+   * Everything else has to **stay in**. Moving the whole style out instead was
+   * worse: `styles.card` on the Reset screen sets `height: 156` and its preview
+   * art is absolutely positioned inside, so with the height on the Pressable the
+   * inner view collapsed to nothing and all five escape cards vanished from the
+   * screen. A fix that relocates properties wholesale will always break the
+   * ones that were correct where they were.
    */
+  const flat = StyleSheet.flatten(style) as ViewStyle | undefined;
+  const outerLayout: ViewStyle | null =
+    onPress && flat && (flat.flex !== undefined || flat.alignSelf !== undefined)
+      ? { flex: flat.flex, alignSelf: flat.alignSelf }
+      : null;
+
   const inner = (
     <Animated.View
-      style={[base, lift || onPress ? animated : null, onPress ? null : style]}
+      style={[base, lift || onPress ? animated : null, style]}
       onLayout={onLayout}
     >
       {backdrop}
@@ -260,7 +271,7 @@ const Surface = ({
 
   return (
     <Pressable
-      style={style}
+      style={outerLayout}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       accessibilityHint={accessibilityHint}
