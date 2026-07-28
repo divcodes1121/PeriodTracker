@@ -11,7 +11,6 @@ import Animated, {
   FadeOut,
   useAnimatedStyle,
   useSharedValue,
-  withDelay,
   withRepeat,
   withSequence,
   withSpring,
@@ -168,12 +167,27 @@ const Orb = memo(function Orb({
 
 /** A petal drifting down the page forever — welcome & ready pages only. */
 const Petal = memo(function Petal({ w, h, seed }: { w: number; h: number; seed: number }) {
-  const y = useSharedValue(-30);
+  /**
+   * Staggered by *position*, not by delay.
+   *
+   * Each petal used to start above the screen and wait up to 5s before
+   * falling, so the page opened empty and only filled a few seconds in — which
+   * is precisely the moment someone is looking at it. Seeding the initial y
+   * across the full height means the layer is populated on the first frame and
+   * the stagger still holds, because no two petals share a starting point.
+   */
+  const y = useSharedValue(-30 + seed * (h + 70));
   const x = useSharedValue(0);
   const rot = useSharedValue(seed * 360);
   useEffect(() => {
-    y.value = withDelay(
-      seed * 5000,
+    // First pass covers only the distance left below the seeded start, so the
+    // fall rate stays constant across petals instead of the ones seeded low
+    // appearing to drop faster.
+    const remaining = h + 40 - y.value;
+    const rate = (13000 + seed * 8000) / (h + 70);
+    y.value = withSequence(
+      withTiming(h + 40, { duration: Math.max(600, remaining * rate), easing: Easing.linear }),
+      withTiming(-30, { duration: 0 }),
       withRepeat(
         withSequence(
           withTiming(h + 40, { duration: 13000 + seed * 8000, easing: Easing.linear }),
@@ -199,15 +213,38 @@ const Petal = memo(function Petal({ w, h, seed }: { w: number; h: number; seed: 
   const style = useAnimatedStyle(() => ({
     transform: [{ translateY: y.value }, { translateX: x.value }, { rotate: `${rot.value}deg` }],
   }));
-  const size = 7 + seed * 5;
+  /**
+   * Size and opacity both ride `seed`, which is what turns a scatter of
+   * identical dots into depth.
+   *
+   * These used to be 7-12px at a flat 35%. At that scale they were invisible
+   * against a screen-height gap — technically present, doing none of the work
+   * of inhabiting it. Running 11-33px and tying the *near* petals to a higher
+   * opacity gives the layer a front and a back, so it reads as weather drifting
+   * through the page rather than as specks on the glass.
+   *
+   * A rounded rect rather than a drawn petal on purpose: at this size and
+   * alpha the silhouette is all that survives, and an SVG path per petal would
+   * cost ten more nodes to render a shape nobody can resolve.
+   */
+  const size = 11 + seed * 22;
+  const near = 0.2 + seed * 0.26;
   return (
     <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 16 + seed * (w - 40), top: 0 }, style]}>
       <View
         style={{
           width: size,
-          height: size * 1.5,
-          borderRadius: size,
-          backgroundColor: seed > 0.6 ? 'rgba(184,154,216,0.35)' : 'rgba(217,124,155,0.35)',
+          height: size * 1.6,
+          // Asymmetric radii: equal corners give a capsule, and a petal is
+          // wider at one end than the other.
+          borderTopLeftRadius: size,
+          borderTopRightRadius: size,
+          borderBottomLeftRadius: size * 0.7,
+          borderBottomRightRadius: size * 0.35,
+          backgroundColor:
+            seed > 0.6
+              ? `rgba(194,158,248,${near.toFixed(2)})`
+              : `rgba(254,138,176,${near.toFixed(2)})`,
         }}
       />
     </Animated.View>
@@ -413,7 +450,18 @@ const OnboardingScreen = () => {
   const today = new Date();
   const page = PAGES[step];
   const isLast = step === ONBOARDING_STEPS.length - 1;
-  const petalStep = step === 0 || isLast;
+  /**
+   * Petals drift on **every** page now, not only the first and last.
+   *
+   * They were limited to the two "emotional" pages on the theory that a form
+   * should be calm. In practice the form pages are the ones with a screen's
+   * worth of empty canvas under them, so restricting the one thing that
+   * inhabits that space put it exactly where it was least needed. Drifting
+   * petals are ambient, not decorative — nothing competes with a text field for
+   * attention at 7% opacity — and they are what stops the lower half of these
+   * pages reading as an unfinished layout.
+   */
+  const petalStep = true;
 
   const validateStep = (current: number): string | null => {
     switch (current) {
@@ -613,6 +661,8 @@ const OnboardingScreen = () => {
     </>
   );
 
+  // Steps 1-3 collect data; 4 and 5 render their own Surfaces already.
+  const hasForm = step >= 1 && step <= 3;
   const compact = height < 700;
   // The disc is the dome's payload, so the dome is sized from it rather than
   // the other way round: art + the progress row + breathing space above and
@@ -622,7 +672,9 @@ const OnboardingScreen = () => {
   const domeBody = discSize + (compact ? 64 : 84);
   const enterAnim = dir === 'fwd' ? FadeInRight.duration(320) : FadeInLeft.duration(320);
   const shakeStyle = useAnimatedStyle(() => ({ transform: [{ translateX: shake.value }] }));
-  const petalSeeds = [0.12, 0.34, 0.52, 0.68, 0.85, 0.97];
+  // Ten, up from six. Each is one animated node reading its own clock, and the
+  // count is what turns "a few things falling" into weather.
+  const petalSeeds = [0.08, 0.19, 0.29, 0.4, 0.5, 0.61, 0.71, 0.8, 0.89, 0.97];
 
   return (
     <View style={[styles.root, { backgroundColor: c.bg }]}>
@@ -708,7 +760,28 @@ const OnboardingScreen = () => {
                 {page.body}
               </Text>
 
-              <Animated.View style={[styles.form, shakeStyle]}>{form}</Animated.View>
+              {/*
+                The form sits on glass rather than bare canvas.
+                
+                It gives the input pages an actual surface — previously the
+                fields floated directly on the gradient with nothing holding
+                them together, so a page read as "some text and then some
+                controls" rather than as one card you fill in. Glass rather
+                than a solid card because the dome above is already the page's
+                one opaque object, and because the drifting petals passing
+                behind the panel are exactly the kind of structure that makes
+                the material read as glass rather than as grey.
+                
+                Only when there is a form: an empty pane on the narrative pages
+                would be a box drawn around nothing.
+              */}
+              {hasForm ? (
+                <Surface variant="glass" style={styles.formCard}>
+                  <Animated.View style={shakeStyle}>{form}</Animated.View>
+                </Surface>
+              ) : (
+                <Animated.View style={[styles.form, shakeStyle]}>{form}</Animated.View>
+              )}
 
               {/* Inline error — Alert is a no-op on web, and a banner is kinder anyway. */}
               {error && (
@@ -789,6 +862,7 @@ const styles = StyleSheet.create({
   title: {},
   body: { marginTop: SPACE.md },
   form: { marginTop: SPACE.h1 },
+  formCard: { marginTop: SPACE.h1 },
 
   dialCard: { gap: SPACE.xs },
   dialRow: {

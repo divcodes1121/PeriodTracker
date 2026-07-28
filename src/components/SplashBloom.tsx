@@ -6,6 +6,8 @@ import Animated, {
   useAnimatedStyle,
   useSharedValue,
   withDelay,
+  withRepeat,
+  withSequence,
   withTiming,
   useReducedMotion,
   interpolate,
@@ -16,7 +18,7 @@ import Animated, {
 import Text from './Text';
 import { useTheme } from '../theme/useTheme';
 import { APP_NAME, BLOOM, GRADIENT, TAGLINE } from '../constants';
-import { MOTION, SPACE } from '../theme/tokens';
+import { BREATH, MOTION, SPACE } from '../theme/tokens';
 
 /**
  * ═══════════════════════════════════════════════════════════════════════════
@@ -97,6 +99,24 @@ const SplashBloom = ({ onDone, markOnly = false, size = 190 }: SplashBloomProps)
 
   const open = useSharedValue(reduced ? 1 : 0);
   const word = useSharedValue(reduced ? 1 : 0);
+  /**
+   * The flower's resting life — it keeps breathing and turning after it has
+   * finished opening.
+   *
+   * A mark that animates once and then freezes reads as a *loading* graphic:
+   * the eye learns the motion has a purpose, the purpose completes, and what is
+   * left is a static PNG. Keeping it alive makes the same drawing read as a
+   * living thing that happens to be resting, which is the whole brand idea.
+   *
+   * Two separate values because they are two different rhythms and compounding
+   * them into one would force a shared period. `life` uses `BREATH`, the same
+   * 4s-in / 6s-out the atmosphere and every other ambient loop use, so the app
+   * breathes together rather than in competing tempos. `spin` is a very slow
+   * continuous turn — 48s for a full revolution, which is below the rate the
+   * eye tracks as movement and reads as "not quite still".
+   */
+  const life = useSharedValue(0);
+  const spin = useSharedValue(0);
 
   useEffect(() => {
     const finish = () => onDone?.();
@@ -125,15 +145,38 @@ const SplashBloom = ({ onDone, markOnly = false, size = 190 }: SplashBloomProps)
       }
     );
     word.value = withDelay(420, withTiming(1, { duration: MOTION.slow }));
-  }, [reduced, open, word, onDone]);
 
-  const flower = useAnimatedStyle(() => ({
-    opacity: interpolate(open.value, [0, 0.2, 1], [0, 1, 1], Extrapolation.CLAMP),
-    transform: [
-      { scale: interpolate(open.value, [0, 1], [0.55, 1], Extrapolation.CLAMP) },
-      { rotate: `${interpolate(open.value, [0, 1], [-28, 0], Extrapolation.CLAMP)}deg` },
-    ],
-  }));
+    // Held back until the bloom has opened, so the two never fight over the
+    // same transform while the entrance is still playing.
+    life.value = withDelay(
+      MOTION.bloom,
+      withRepeat(
+        withSequence(
+          withTiming(1, { duration: BREATH.inSec * 1000, easing: Easing.inOut(Easing.sin) }),
+          withTiming(0, { duration: BREATH.outSec * 1000, easing: Easing.inOut(Easing.sin) })
+        ),
+        -1,
+        false
+      )
+    );
+    spin.value = withRepeat(withTiming(1, { duration: 48000, easing: Easing.linear }), -1, false);
+  }, [reduced, open, word, life, spin, onDone]);
+
+  const flower = useAnimatedStyle(() => {
+    // The entrance owns the transform until it is done; the resting motion is
+    // added on top rather than blended, so neither reads as interfering with
+    // the other. 4.5% of scale is deliberately small — a mark that visibly
+    // pulses looks like a notification badge, not like breathing.
+    const entryScale = interpolate(open.value, [0, 1], [0.55, 1], Extrapolation.CLAMP);
+    const entryTurn = interpolate(open.value, [0, 1], [-28, 0], Extrapolation.CLAMP);
+    return {
+      opacity: interpolate(open.value, [0, 0.2, 1], [0, 1, 1], Extrapolation.CLAMP),
+      transform: [
+        { scale: entryScale * (1 + life.value * 0.045) },
+        { rotate: `${entryTurn + spin.value * 360}deg` },
+      ],
+    };
+  });
 
   const wordStyle = useAnimatedStyle(() => ({
     opacity: word.value,

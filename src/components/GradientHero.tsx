@@ -69,10 +69,32 @@ const GradientHero = ({
     transform: [{ scale: 1 - press.value * 0.014 }],
   }));
 
+  /**
+   * At night, amber becomes rose.
+   *
+   * `ember` is the right hero in daylight — it is the warm card the reference
+   * kits lead with, and it sits happily on a warm blush canvas. On the plum-
+   * indigo night canvas the same orange is the only warm object on the screen,
+   * and a single warm rectangle among cool violets does not read as an accent;
+   * it reads as a different app pasted in. That was the "too many colour
+   * differences" in dark mode, and it was almost entirely this one card.
+   *
+   * `heroBloom` is rose→plum, so at night the hero stays the brightest thing on
+   * the page while belonging to the same family as everything around it.
+   *
+   * Same shape of decision as `NO_NIGHT_WASH` in constants: a hue that is
+   * correct in one theme is not automatically correct in the other, and the
+   * substitution belongs in one place rather than in every screen that reaches
+   * for it. Phase hues are deliberately NOT flattened this way — those carry
+   * meaning, and `PhaseMark` exists precisely so they never have to carry it
+   * alone.
+   */
+  const litRamp = isDark && ramp === 'ember' ? 'heroBloom' : ramp;
+
   const card = (
     <Animated.View style={[styles.wrap, isDark ? SHADOW_DARK.lg : SHADOW.lg, animated, style]}>
       <LinearGradient
-        colors={GRADIENT[ramp] as [string, string]}
+        colors={GRADIENT[litRamp] as [string, string]}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
         style={StyleSheet.absoluteFill}
