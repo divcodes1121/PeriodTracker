@@ -115,8 +115,14 @@ function Hero({ children }: { children: React.ReactNode }) {
 }
 
 const HomeScreen = ({ navigation }: any) => {
-  const { user, periodEntries, symptomLogs, moodEntries, resetSessions, careCheckIns } =
-    useAppStore();
+  const {
+    user,
+    periodEntries,
+    symptomLogs,
+    moodEntries,
+    resetSessions,
+    careCheckIns,
+  } = useAppStore();
   const { colors: c } = useTheme();
   const atmos = useAtmosphere();
   const [refreshing, setRefreshing] = useState(false);

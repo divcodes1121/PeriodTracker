@@ -122,6 +122,14 @@ interface AppStore {
   /** Gate the UI behind the device biometric/passcode. See services/security. */
   biometricLock: boolean;
   setBiometricLock: (on: boolean) => void;
+
+  /**
+   * Whether the rating prompt has been shown. One-way: closing it counts as an
+   * answer, so this never goes back to false. See utils/rating — "remind me
+   * later" is a way of asking again while appearing not to.
+   */
+  ratingAsked: boolean;
+  markRatingAsked: () => void;
 }
 
 /**
@@ -307,6 +315,9 @@ export const useAppStore = create<AppStore>()(
       biometricLock: false,
       setBiometricLock: (biometricLock) => set({ biometricLock }),
 
+      ratingAsked: false,
+      markRatingAsked: () => set({ ratingAsked: true }),
+
       clearStore: () =>
         set({
           user: null,
@@ -345,6 +356,7 @@ export const useAppStore = create<AppStore>()(
         enableAIInsights: state.enableAIInsights,
         enableDailyLog: state.enableDailyLog,
         biometricLock: state.biometricLock,
+        ratingAsked: state.ratingAsked,
       }),
       onRehydrateStorage: () => (state) => {
         state?.setHasHydrated(true);

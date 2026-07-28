@@ -16,7 +16,7 @@
   (the flag is required — see Gotchas). Force a bundle compile: `curl .../index.bundle?platform=web&dev=true`.
 - **Typecheck:** `npm run typecheck` (`tsc --noEmit`) — **fully clean**, and keep it that way. Test files are excluded from this config — they carry Jest globals the Expo `types` list doesn't include.
 - **Lint:** `npm run lint`. **Not clean, and not a regression** — `src/` carries ~75 pre-existing errors, almost all from the React Compiler rules (`Cannot call impure function during render`, `This value cannot be modified`, `Cannot access refs during render`) firing on the animation-heavy escape scenes. Lint *changed files* rather than the tree, or the signal is unusable. Nobody has triaged these; doing so is real work, not a tidy-up.
-- **Unit tests:** `npm test` (Jest + ts-jest, `testEnvironment: node`, **not** `jest-expo`). **296 tests, 10 suites.** Scoped to `src/**/*.test.ts` — the RN-free logic runs without native mocks via `tsconfig.jest.json`. Covers `cycleCalculations.ts` and **`theme/contrast.test.ts`** (WCAG AA audit of the palette — keep it green when touching colors). To test components later, add a separate `jest-expo` project.
+- **Unit tests:** `npm test` (Jest + ts-jest, `testEnvironment: node`, **not** `jest-expo`). **338 tests, 13 suites.** Scoped to `src/**/*.test.ts` — the RN-free logic runs without native mocks via `tsconfig.jest.json`. Covers `cycleCalculations.ts` and **`theme/contrast.test.ts`** (WCAG AA audit of the palette — keep it green when touching colors). To test components later, add a separate `jest-expo` project.
 - **Visual check without a device:** headless Chrome screenshot, or `puppeteer-core` (installed `--no-save`) seeding `localStorage['period-tracker-store']` to skip onboarding. Chrome at `C:/Program Files/Google/Chrome/Application/chrome.exe`. Web is a faithful *logic* preview; animations/haptics only feel right on device.
 
 ## Architecture
@@ -414,7 +414,7 @@ glass tab bar · on-device reminders · RN-web `Alert` dead-action fixes · unit
 tests for `cycleCalculations`, `tinyEscapes`, `aquarium`, `reminders`,
 `atmosphere`, `garden` + the contrast audit · **Today's Care** (evidence +
 safety triage + nutrition, English foods and NHS figures)
-(**296 tests, typecheck clean**).
+(**338 tests, typecheck clean**).
 
 ### The Mensia redesign — complete
 
@@ -438,6 +438,42 @@ bundles **Playfair Display + Poppins** (both SIL OFL). The brief had weighed a
 Playfair is what the "Bloom" kit itself specifies. See the typography rule under
 Theme — it was not the one-constant change that note predicted, because bundled
 faces ignore `fontWeight`.
+
+### Account, privacy and PCOS — built
+
+- **`services/security.ts`** — device biometric/passcode lock. Gates the UI, not
+  the bytes; AsyncStorage is plain on a rooted device and the Settings copy says
+  so rather than implying encryption. `locked` starts true so every failure path
+  stays locked, and it re-arms on background, not just cold start.
+- **`utils/dataExport.ts`** (tested) — the flip side of "nothing is uploaded" is
+  that there is no server copy. Exports what the user entered and **nothing
+  derived**: freezing a prediction into a document that outlives the maths that
+  made it leaves a reader unable to tell recorded from inferred.
+- **`PrivacyPolicyScreen`** — a screen, not a link. A hosted policy would make
+  this the one place the app opens the network, in order to explain that it
+  never does. A hosted URL is still needed for the store *listing*.
+- **`logout`** vs `clearStore` — until this existed the only exit was
+  irreversible, and people press the only button there is. Logout keeps every
+  record on disk.
+- **`ProfileScreen`** — onboarding's answers were previously unchangeable.
+- **`utils/rating.ts` + `RateSheet`** (tested) — flowers rather than stars, so
+  the options differ by *silhouette* and survive colour blindness. Never on a
+  period day, never before 14 days and 5 logs, never twice.
+- **`care/pcos.ts`** (tested) — see below.
+
+#### ⚠ PCOS/PCOD: the cycle range is not the same for everyone
+
+`validateCycleInfo` hard-coded **21–35 days**, which is the clinical definition
+of a *regular* cycle — so the app rejected exactly the users PCOS support is
+for. A 48-day cycle could not be entered honestly. The range now comes from
+`cycleRangeFor(user.pcos)`, widening to 15–90.
+
+**It does not diagnose, and a test enforces it.** Rotterdam needs two of three
+criteria and two of them cannot be established by a phone. `care/pcos.ts`
+follows `safety.ts` — a gate, not advice: it reports what was measured, offers
+PCOS as one of several ordinary causes, and routes to a clinician. It waits for
+three cycles first, because calling a cycle irregular off one long month is how
+a tracker manufactures anxiety.
 
 ### The reference revamp — in progress
 

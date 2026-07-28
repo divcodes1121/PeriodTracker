@@ -26,7 +26,7 @@ for every EAS profile in `eas.json`.
 
 | | |
 |---|---|
-| `npm test` | 296 unit tests (Jest, node env) |
+| `npm test` | 338 unit tests (Jest, node env) |
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm run lint` | eslint — see the note in CLAUDE.md, the tree is not clean |
 | `node scripts/screenshot.js <name> [dark]` | headless visual check, light or dark |

@@ -7,6 +7,10 @@ import { useFonts } from 'expo-font';
 import { AppState } from 'react-native';
 import { authenticate } from './services/security';
 import LockScreen from './components/LockScreen';
+import RateSheet from './components/RateSheet';
+import { shouldAskForRating } from './utils/rating';
+import { isPeriodDay } from './care/period';
+import { STORE_URL, FEEDBACK_URL } from './constants';
 import { useAppStore } from './store/appStore';
 import { RootNavigator } from './navigation/RootNavigator';
 import { navigationRef } from './navigation/navRef';
@@ -18,7 +22,17 @@ import { COLORS } from './constants';
 import { FONTS, FONT_ASSETS } from './theme/tokens';
 
 export default function App() {
-  const { showOnboarding, user, hasHydrated, biometricLock } = useAppStore();
+  const {
+    showOnboarding,
+    user,
+    hasHydrated,
+    biometricLock,
+    periodEntries,
+    symptomLogs,
+    moodEntries,
+    ratingAsked,
+    markRatingAsked,
+  } = useAppStore();
   const { colors, isDark } = useTheme();
   const recordHistory = useNavHistory((s) => s.record);
   const [introDone, setIntroDone] = useState(false);
@@ -85,6 +99,30 @@ export default function App() {
     if (biometricLock && locked && hasHydrated) unlock();
   }, [biometricLock, locked, hasHydrated, unlock]);
 
+  /**
+   * The rating prompt lives at the root, beside NavControls, and not inside a
+   * screen.
+   *
+   * It was first placed in Home's tree and never appeared: `Screen` renders its
+   * children inside a ScrollView, so `absoluteFill` resolved against the
+   * scrolling *content* rather than the viewport and the sheet ended up
+   * somewhere off in the scroll extent. Floating chrome has to be a sibling of
+   * the navigator — which is exactly why NavControls already is.
+   *
+   * See `utils/rating` for the gate. The short version: never on a period day,
+   * never on a first run, and never twice.
+   */
+  const askRating =
+    !!user &&
+    !showOnboarding &&
+    shouldAskForRating({
+      installedAt: user.createdAt,
+      logCount: periodEntries.length + symptomLogs.length + moodEntries.length,
+      alreadyAsked: ratingAsked,
+      onPeriodDay: isPeriodDay(new Date(), periodEntries),
+      havingHardDay: false,
+    });
+
   const fontsReady = fontsLoaded || !!fontError;
   if (!hasHydrated || !introDone || !fontsReady) {
     // `markOnly` until the faces land, so the wordmark is never painted in the
@@ -138,6 +176,12 @@ export default function App() {
           <RootNavigator showOnboarding={showOnboarding || !user} />
         </NavigationContainer>
         {!showOnboarding && user && <NavControls />}
+        <RateSheet
+          visible={askRating}
+          onDismiss={markRatingAsked}
+          storeUrl={STORE_URL}
+          feedbackUrl={FEEDBACK_URL}
+        />
         <StatusBar style={isDark ? 'light' : 'dark'} />
       </SafeAreaProvider>
     </GestureHandlerRootView>

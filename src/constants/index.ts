@@ -693,3 +693,20 @@ export const NOTIFICATION_TYPES = {
 /** The one-line promise. Splash, onboarding, store listing. */
 export const TAGLINE = 'Gentle care for every cycle.';
 export const APP_NAME = 'Mensia';
+
+/**
+ * Where the rating sheet sends people.
+ *
+ * `STORE_URL` is a placeholder until the listing exists — the sheet checks for
+ * a URL before opening anything, so an unset value degrades to "the flower was
+ * recorded and nothing opened" rather than to a crash or a broken tab. Fill it
+ * in with the real listing before submission; the Android form is
+ * `market://details?id=com.mensia.app`.
+ *
+ * `FEEDBACK_URL` is a mailto on purpose. It needs no backend, which keeps the
+ * local-only promise intact: a hosted feedback form would be the one place
+ * this app phones home, and it would be doing so to collect a complaint about
+ * privacy-respecting software.
+ */
+export const STORE_URL = '';
+export const FEEDBACK_URL = 'mailto:feedback@example.com?subject=Mensia%20feedback';
