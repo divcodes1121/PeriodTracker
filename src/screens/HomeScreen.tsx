@@ -1,29 +1,25 @@
 import { useCallback, useMemo, useState } from 'react';
-import { View, StyleSheet, RefreshControl, Pressable } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
-import Animated, {
-  useAnimatedStyle,
-  useSharedValue,
-  withSpring,
-  interpolate,
-  Extrapolation,
-} from 'react-native-reanimated';
-import * as Haptics from 'expo-haptics';
+import { View, StyleSheet, RefreshControl } from 'react-native';
+import Animated, { useAnimatedStyle, interpolate, Extrapolation } from 'react-native-reanimated';
 import { format, isSameDay } from 'date-fns';
 import Text from '../components/Text';
 import Screen from '../components/Screen';
 import Surface from '../components/Surface';
 import Reveal from '../components/Reveal';
 import Icon, { IconName } from '../components/Icon';
+import IconChip from '../components/IconChip';
 import BloomRing from '../components/BloomRing';
 import TodaysGarden from '../components/TodaysGarden';
 import PhaseMark from '../components/PhaseMark';
-import MetricCard from '../components/MetricCard';
+import GradientHero from '../components/GradientHero';
+import StatTile from '../components/StatTile';
+import QuickActions from '../components/QuickActions';
+import SectionHeader from '../components/SectionHeader';
 import ThemeToggle from '../components/ThemeToggle';
 import { LoadingState } from '../components/States';
 import { useScrollY } from '../components/ScrollContext';
-import { BLOOM, BloomHue, COLORS, CYCLE_PHASES, GRADIENT } from '../constants';
-import { SPACE, RADIUS, MIN_TAP_COMFORT, MOTION } from '../theme/tokens';
+import { BLOOM, BloomHue, COLORS, CYCLE_PHASES } from '../constants';
+import { SPACE } from '../theme/tokens';
 import { useTheme } from '../theme/useTheme';
 import { useAtmosphere } from '../theme/useAtmosphere';
 import { greetingFor } from '../theme/atmosphere';
@@ -95,77 +91,6 @@ const QUICK_ACTIONS: QuickAction[] = [
 ];
 
 /**
- * The primary CTA.
- *
- * Logging a period is what makes every prediction on this screen real, so it
- * gets a filled gradient card rather than a slot in the quick-action grid. The
- * gradient is the ink ramp, not the pastel one — white labels have to clear AA
- * across the whole sweep, not just at the light end.
- */
-function LogPeriodCTA({ onPress }: { onPress: () => void }) {
-  const press = useSharedValue(0);
-
-  const style = useAnimatedStyle(() => ({
-    transform: [{ scale: 1 - press.value * 0.018 }],
-  }));
-
-  // The decorative blooms drift apart very slightly under the press, so the
-  // card feels like it has something alive inside rather than being a painted
-  // rectangle that changes size.
-  const bloom = useAnimatedStyle(() => ({
-    transform: [{ scale: 1 + press.value * 0.09 }],
-    opacity: 1 - press.value * 0.18,
-  }));
-
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel="Log period"
-      accessibilityHint="Opens the period logger"
-      onPressIn={() => {
-        press.value = withSpring(1, MOTION.springSnap);
-        Haptics.selectionAsync().catch(() => {});
-      }}
-      onPressOut={() => {
-        press.value = withSpring(0, MOTION.spring);
-      }}
-      onPress={onPress}
-    >
-      <Animated.View style={[styles.cta, style]}>
-        <LinearGradient
-          colors={GRADIENT.bloomInk as [string, string]}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={StyleSheet.absoluteFill}
-        />
-        <Animated.View
-          style={[styles.ctaBloom, { top: -50, right: -34, width: 140, height: 140 }, bloom]}
-        />
-        <Animated.View
-          style={[
-            styles.ctaBloom,
-            { bottom: -62, right: 70, width: 104, height: 104, opacity: 0.55 },
-            bloom,
-          ]}
-        />
-        <View style={styles.ctaIcon}>
-          <Icon name="drop" size={21} color="#FFFFFF" />
-        </View>
-        <View style={{ flex: 1 }}>
-          <Text variant="headline" color="#FFFFFF">
-            Log period
-          </Text>
-          <Text variant="caption" color="rgba(255,255,255,0.82)" style={{ marginTop: 1 }}>
-            Predictions sharpen with every log
-          </Text>
-        </View>
-        <Icon name="chevronRight" size={18} color="rgba(255,255,255,0.85)" />
-      </Animated.View>
-    </Pressable>
-  );
-}
-
-/**
  * The hero wrapper.
  *
  * As the page scrolls the ring drifts up at half speed and softens, so the
@@ -192,7 +117,7 @@ function Hero({ children }: { children: React.ReactNode }) {
 const HomeScreen = ({ navigation }: any) => {
   const { user, periodEntries, symptomLogs, moodEntries, resetSessions, careCheckIns } =
     useAppStore();
-  const { colors: c, isDark } = useTheme();
+  const { colors: c } = useTheme();
   const atmos = useAtmosphere();
   const [refreshing, setRefreshing] = useState(false);
 
@@ -200,13 +125,18 @@ const HomeScreen = ({ navigation }: any) => {
     if (!user) return null;
     const { lastPeriodStart, cycleLength, periodLength } = deriveCycleContext(user, periodEntries);
     const dayOfCycle = getDayOfCycle(lastPeriodStart, cycleLength);
+    // The predicted date is carried, not just the countdown to it: the hero
+    // prints both ("In 26 days" / "Predicted 23 August") and deriving the date
+    // a second time at the call site is how the two end up disagreeing.
+    const nextPeriod = getPredictedNextPeriod(lastPeriodStart, cycleLength);
     return {
       dayOfCycle,
       cycleLength,
       periodLength,
+      nextPeriod,
       phase: getCyclePhase(dayOfCycle, cycleLength, periodLength),
       fertility: getFertilityWindow(lastPeriodStart, cycleLength),
-      daysUntilPeriod: daysUntil(getPredictedNextPeriod(lastPeriodStart, cycleLength)),
+      daysUntilPeriod: daysUntil(nextPeriod),
     };
   }, [user, periodEntries]);
 
@@ -321,7 +251,11 @@ const HomeScreen = ({ navigation }: any) => {
             phaseName={phaseName}
             glow={atmos.glow}
             lightAngle={atmos.lightAngle}
-            size={306}
+            // 306 was 74% of a 414pt screen and pushed the first real number
+            // most of a viewport down. The ring is still unambiguously the
+            // hero at 272 — it just stops being the *only* thing above the
+            // fold, which is what the reference layouts get right.
+            size={272}
           >
             <Text variant="overline" tone="secondary">
               Day {cycle.dayOfCycle}
@@ -340,35 +274,52 @@ const HomeScreen = ({ navigation }: any) => {
         </Hero>
       </Reveal>
 
-      {/* ── 2. Act: the CTA welded to the numbers it changes ──────────────── */}
+      {/* ── 2. Act ───────────────────────────────────────────────────────────
+          One filled card, then one row of numbers.
+
+          This used to be a "Log period" CTA *plus* a Next-period tile that
+          restated the same subject one row lower — the button and the number it
+          changes, drawn as two separate objects. `GradientHero` is both: it
+          states where you are in the cycle and opening it is how you log. On a
+          period day it switches to the day count and the warmer ramp, because
+          on that day the fact and the action are the same thing. */}
       <Reveal index={2}>
         <View style={styles.cluster}>
-          <LogPeriodCTA onPress={() => navigation.navigate('PeriodLogger')} />
-          {/* Asymmetric on purpose — two equal tiles read as a table, an
-              uneven pair reads as a composition. */}
+          <GradientHero
+            eyebrow={care.unlocked ? 'Period' : 'Next period'}
+            title={care.unlocked ? `Day ${care.day}` : formatCountdown(cycle.daysUntilPeriod)}
+            subtitle={
+              care.unlocked
+                ? "Log today's flow"
+                : `Predicted ${format(cycle.nextPeriod, 'd MMMM')}`
+            }
+            ramp={care.unlocked ? 'ember' : 'heroBloom'}
+            icon="drop"
+            onPress={() => navigation.navigate('PeriodLogger')}
+          />
+
           <View style={styles.metrics}>
-            <View style={{ flex: 1.25 }}>
-              <MetricCard
-                label="Next period"
-                value={formatCountdown(cycle.daysUntilPeriod)}
-                icon="drop"
-                accent={BLOOM.rose.pastel}
-                onPress={() => navigation.navigate('Calendar')}
-              />
-            </View>
-            <View style={{ flex: 1 }}>
-              <MetricCard
-                label="Fertile window"
-                value={
-                  cycle.fertility.daysFromNow < 0
-                    ? 'Open now'
-                    : formatCountdown(cycle.fertility.daysFromNow)
-                }
-                icon="leaf"
-                accent={BLOOM.sage.pastel}
-                onPress={() => navigation.navigate('Calendar')}
-              />
-            </View>
+            {/* The unit lives in the caption, not the value — "In 7 days" is
+                three words wide and overflows a half-width tile at display
+                size. See the note on StatTile's `value`. */}
+            <StatTile
+              label="Fertile window"
+              value={
+                cycle.fertility.daysFromNow < 0 ? 'Open' : `${cycle.fertility.daysFromNow}`
+              }
+              caption={cycle.fertility.daysFromNow < 0 ? 'right now' : 'days away'}
+              icon="leaf"
+              hue={BLOOM.sage.pastel}
+              onPress={() => navigation.navigate('Calendar')}
+            />
+            <StatTile
+              label="Cycle day"
+              value={`${cycle.dayOfCycle}`}
+              caption={`of ${cycle.cycleLength}`}
+              icon="sun"
+              hue={BLOOM.gold.pastel}
+              onPress={() => navigation.navigate('Analytics')}
+            />
           </View>
         </View>
       </Reveal>
@@ -390,34 +341,12 @@ const HomeScreen = ({ navigation }: any) => {
           style={styles.careCard}
         >
           <View style={styles.careRow}>
-            <View
-              style={[
-                styles.actionIcon,
-                {
-                  backgroundColor: isDark
-                    ? c.fill
-                    : care.unlocked
-                      ? `${BLOOM.rose.pastel}38`
-                      : `${BLOOM.lilac.pastel}38`,
-                },
-              ]}
-            >
-              <Icon
-                name={care.unlocked ? 'hand' : 'lock'}
-                size={19}
-                color={
-                  care.unlocked
-                    ? isDark
-                      ? BLOOM.rose.pastel
-                      : BLOOM.rose.ink
-                    : isDark
-                      ? BLOOM.lavender.pastel
-                      : BLOOM.lavender.ink
-                }
-              />
-            </View>
+            <IconChip
+              icon={care.unlocked ? 'hand' : 'lock'}
+              hue={care.unlocked ? BLOOM.rose.pastel : BLOOM.lavender.pastel}
+            />
             <View style={{ flex: 1 }}>
-              <Text variant="headline">Today's Care</Text>
+              <Text variant="headline">{"Today's Care"}</Text>
               <Text variant="caption" tone="secondary" style={{ marginTop: 1 }}>
                 {care.unlocked
                   ? care.done
@@ -437,9 +366,7 @@ const HomeScreen = ({ navigation }: any) => {
           the body copy it introduces, which is backwards. Overlines that label
           content *inside* a card stay secondary — there the card's own text is
           the point. */}
-      <Text variant="overline" style={styles.sectionLabel}>
-        Today
-      </Text>
+      <SectionHeader title="Today" style={styles.sectionLabel} />
 
       <Reveal index={4}>
         <Surface
@@ -452,14 +379,7 @@ const HomeScreen = ({ navigation }: any) => {
           style={styles.tendCard}
         >
           <View style={styles.insightHead}>
-            <View
-              style={[
-                styles.tinyIcon,
-                { backgroundColor: isDark ? c.fill : `${BLOOM.gold.pastel}2E` },
-              ]}
-            >
-              <Icon name="sparkles" size={15} color={isDark ? BLOOM.gold.pastel : BLOOM.gold.ink} />
-            </View>
+            <IconChip icon="sparkles" hue={BLOOM.gold.pastel} size="sm" />
             <Text variant="overline" tone="secondary" style={{ flex: 1 }}>
               Insight
             </Text>
@@ -482,14 +402,7 @@ const HomeScreen = ({ navigation }: any) => {
           style={styles.tendCard}
         >
           <View style={styles.resetRow}>
-            <View
-              style={[
-                styles.actionIcon,
-                { backgroundColor: isDark ? c.fill : `${BLOOM.lavender.pastel}2E` },
-              ]}
-            >
-              <Icon name="wind" size={19} color={isDark ? BLOOM.lavender.pastel : BLOOM.lavender.ink} />
-            </View>
+            <IconChip icon="wind" hue={BLOOM.lavender.pastel} />
             <View style={{ flex: 1 }}>
               <Text variant="headline">Need a moment?</Text>
               <Text variant="caption" tone="secondary" style={{ marginTop: 1 }}>
@@ -513,84 +426,33 @@ const HomeScreen = ({ navigation }: any) => {
           reward is a streak with a friendlier name, and a streak is the one
           mechanic this screen is built to avoid. */}
       <Reveal index={6}>
-        <View style={styles.checkInHead}>
-          <View style={{ flex: 1 }}>
-            <Text variant="overline">Daily check-in</Text>
-            <Text variant="caption" tone="secondary" style={{ marginTop: 2 }}>
-              {checkInCount === 2
-                ? 'Both logged today — this is what sharpens next month.'
-                : checkInCount === 1
-                  ? 'One down. Every entry feeds your analytics.'
-                  : 'A minute today is what makes the analytics real.'}
-            </Text>
-          </View>
-          {checkInCount > 0 && (
-            <View style={[styles.checkInTally, { backgroundColor: c.fill }]}>
-              <Icon
-                name="check"
-                size={13}
-                color={isDark ? BLOOM.sage.pastel : BLOOM.sage.deep}
-              />
-              <Text variant="caption" tone="secondary" tabular>
-                {checkInCount}/2
-              </Text>
-            </View>
-          )}
-        </View>
+        <SectionHeader
+          title="Daily check-in"
+          subtitle={
+            checkInCount === 2
+              ? 'Both logged today — this is what sharpens next month.'
+              : checkInCount === 1
+                ? 'One down. Every entry feeds your analytics.'
+                : 'A minute today is what makes the analytics real.'
+          }
+          style={styles.checkInHead}
+        />
 
-        <View style={styles.actions}>
-          {QUICK_ACTIONS.map((a) => {
-            const tone = BLOOM[a.hue];
-            const done = a.logs ? checkedIn[a.logs] : false;
-            return (
-              <Surface
-                key={a.label}
-                variant="quiet"
-                onPress={() => navigation.navigate(a.route)}
-                accessibilityLabel={
-                  a.logs
-                    ? `Log ${a.label}${done ? ', logged today' : ''}`
-                    : `Open ${a.label}`
-                }
-                padded={false}
-                style={styles.action}
-              >
-                <View style={styles.actionInner}>
-                  <View>
-                    <View
-                      style={[
-                        styles.actionIcon,
-                        { backgroundColor: isDark ? c.fill : `${tone.pastel}33` },
-                      ]}
-                    >
-                      <Icon name={a.icon} size={19} color={isDark ? tone.pastel : tone.ink} />
-                    </View>
-
-                    {/* Logged today. A quiet tick on the chip — the reward for
-                        checking in is seeing it land, not a number going up.
-                        Anchored to the chip rather than the tile corner: the
-                        tiles are narrow, and a corner badge collides with the
-                        chip at exactly the width three-across produces. */}
-                    {done && (
-                      <View
-                        style={[
-                          styles.actionDone,
-                          {
-                            backgroundColor: isDark ? BLOOM.sage.deep : BLOOM.sage.pastel,
-                            borderColor: c.card,
-                          },
-                        ]}
-                      >
-                        <Icon name="check" size={10} color={isDark ? c.text : BLOOM.sage.ink} />
-                      </View>
-                    )}
-                  </View>
-                  <Text variant="subhead">{a.label}</Text>
-                </View>
-              </Surface>
-            );
-          })}
-        </View>
+        {/* Three cards became one row of chips. Three full-width surfaces read
+            as three more content blocks on a page that already had eight; as
+            chips they cost one row of attention, which is what a toolbar should
+            cost. A logged action fills its chip rather than growing a badge —
+            the state is the reward, and there is still no number anywhere. */}
+        <QuickActions
+          actions={QUICK_ACTIONS.map((a) => ({
+            key: a.label,
+            label: a.label,
+            icon: a.icon,
+            hue: BLOOM[a.hue].pastel,
+            done: a.logs ? checkedIn[a.logs] : false,
+            onPress: () => navigation.navigate(a.route),
+          }))}
+        />
       </Reveal>
 
       {/* ── 4. The garden. Last, unhurried, no score. ─────────────────────── */}
@@ -641,33 +503,14 @@ const styles = StyleSheet.create({
     maxWidth: 330,
   },
 
-  // Tight internal gap — the CTA and its metrics are one object.
+  // Tight internal gap — the hero and its metrics are one object.
   cluster: { gap: SPACE.sm, marginBottom: SPACE.h2 },
 
-  cta: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACE.md,
-    borderRadius: RADIUS.card,
-    paddingHorizontal: SPACE.xl,
-    paddingVertical: SPACE.lg,
-    overflow: 'hidden',
-    minHeight: MIN_TAP_COMFORT + 20,
-  },
-  ctaBloom: {
-    position: 'absolute',
-    borderRadius: 999,
-    backgroundColor: 'rgba(255,255,255,0.12)',
-  },
-  ctaIcon: {
-    width: 42,
-    height: 42,
-    borderRadius: RADIUS.sm,
-    backgroundColor: 'rgba(255,255,255,0.18)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-
+  // Equal tiles now. The old pair was deliberately asymmetric (1.25 : 1) to
+  // stop two identical boxes reading as a table, but that was compensating for
+  // a row of near-identical values; against a filled gradient hero directly
+  // above, the row is plainly subordinate and the symmetry reads as order
+  // rather than as a table.
   metrics: { flexDirection: 'row', gap: SPACE.sm },
 
   careCard: { marginBottom: SPACE.h2 },
@@ -677,62 +520,17 @@ const styles = StyleSheet.create({
   tendCard: { marginBottom: SPACE.sm },
 
   insightHead: { flexDirection: 'row', alignItems: 'center', gap: SPACE.sm },
-  tinyIcon: {
-    width: 28,
-    height: 28,
-    borderRadius: RADIUS.xs,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
 
   resetRow: { flexDirection: 'row', alignItems: 'center', gap: SPACE.md },
 
   // SPACE.h2 above: this is its own cluster, not another card in the Today
-  // stack. SPACE.md below: the heading and its tiles are one object.
-  checkInHead: {
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    gap: SPACE.sm,
-    marginTop: SPACE.h2,
-    marginBottom: SPACE.md,
-  },
-  checkInTally: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACE.xs,
-    paddingHorizontal: SPACE.sm,
-    paddingVertical: 3,
-    borderRadius: RADIUS.pill,
-  },
-
-  actions: { flexDirection: 'row', gap: SPACE.sm },
-  action: { flex: 1 },
-  actionDone: {
-    position: 'absolute',
-    top: -3,
-    right: -5,
-    width: 17,
-    height: 17,
-    borderRadius: 9,
-    borderWidth: 1.5,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  actionInner: {
-    minHeight: MIN_TAP_COMFORT + 38,
-    paddingVertical: SPACE.lg,
-    paddingHorizontal: SPACE.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: SPACE.sm,
-  },
-  actionIcon: {
-    width: 38,
-    height: 38,
-    borderRadius: RADIUS.sm,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  // stack. SPACE.md below: the heading and its chips are one object.
+  //
+  // The "1/2" tally that used to sit on this row is gone. It was a count that
+  // could sit below its maximum, which is the shape of a score however gently
+  // it is drawn — and this page's whole premise is that nothing on it can go
+  // down. The subtitle carries the same information as a sentence instead.
+  checkInHead: { marginTop: SPACE.h2, marginBottom: SPACE.md },
 
   gardenBlock: { marginTop: SPACE.h2 },
 });

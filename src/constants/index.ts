@@ -323,8 +323,22 @@ export const GRADIENT = {
   // mistake here is reaching for the prettier `deep` value: `coral.deep` is a
   // lovely warm orange and lands at 3.99:1, which is a caption nobody can read
   // on the one card the screen is built around.
-  /** Period day. Rust falling into rose — warm, close, "today is a day off". */
-  ember: [BLOOM.coral.ink, BLOOM.rose.ink],
+  /**
+   * Period day. Amber falling into rose — the reference kits' warm hero.
+   *
+   * The opening stop is not a `BLOOM` value, and that is deliberate. Written as
+   * `coral.ink → rose.ink` it measured fine and *looked* like flat brick: both
+   * stops sat at ~5.9:1, so the ramp had almost no luminance travel and read as
+   * one muddy colour with a hue wobble in it. A gradient needs the two ends to
+   * differ in value, not only in hue.
+   *
+   * `#AC5200` is the most saturated true orange (hue 29°) that still clears AA
+   * against white — found by sweeping the space rather than by nudging a
+   * swatch, because everything warmer than this fails the small eyebrow label
+   * sitting on top of it. Paired with rose.ink it travels 5.30:1 → 5.91:1 in
+   * value and 29° → 340° in hue, which is the sunset the kits are reaching for.
+   */
+  ember: ['#AC5200', BLOOM.rose.ink],
   /** Prediction and countdown cards. The signature ramp at label strength. */
   heroBloom: [BLOOM.rose.deep, BLOOM.rose.ink],
   sunset: [TINT.peach, BLOOM.peach.pastel],
