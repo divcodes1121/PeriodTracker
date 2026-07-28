@@ -369,7 +369,7 @@ Screens are functional, theme-read via `useTheme()`; static styles in a module-l
 
 ## Shipping / EAS
 - **`eas.json` exists** with all four profiles. `EXPO_ROUTER_DISABLE_RN_NAVIGATION_CHECK=1` is set in `build.base.env` so it applies to every profile — gotcha #2 below is handled, and builds will not fail on it.
-- **Blocked on one human step: `eas login`.** Everything else is ready. `eas config`, `eas build` and even `eas whoami` all require an account, and the login is interactive. After logging in, run `eas init` — it writes the real `extra.eas.projectId`.
+- ~~**Blocked on one human step: `eas login`.**~~ — **done.** `app.json` now carries a real `extra.eas.projectId` (a UUID) and `owner`, so `eas init` has been run and the project is linked. `eas build` is unblocked.
 - **`app.json` no longer carries a bogus projectId.** It was the literal string `"period-tracker-app"`; real ones are UUIDs and an invalid one fails the build, whereas an *absent* one lets `eas init` link the project properly.
 - **Android permissions are now empty**, with `READ_PHONE_STATE`/`READ_CALENDAR`/`WRITE_CALENDAR`/`RECORD_AUDIO` in `blockedPermissions` so a transitive dependency cannot reintroduce them unnoticed. Nothing in the app used them, and asking for device identifiers contradicts the privacy promise on the Settings screen.
 - **Still required before submission, and none of it is code:** privacy policy URL, store listing copy, screenshots, and the data-safety / privacy-nutrition answers. Notifications are local-only (no push token, no server), so they add nothing to those declarations beyond the notification permission.
@@ -478,8 +478,8 @@ trackers use.
 4. Sentry; CI/CD (EAS Build/Submit/Update).
 5. Privacy: this category gets heavy scrutiny — accurate store data-safety labels, data minimization, GDPR export/delete, age gate. Keep a local-only mode as a selling point.
 
-## Known bugs (not yet fixed)
-- **`upsertSymptomLog` doesn't dedupe** (`appStore.ts`): merging a same-day log does `[...l.symptoms, ...log.symptoms]`, so re-logging cramps on one day stores it twice. Should merge by `type`.
+## Known bugs
+- ~~**`upsertSymptomLog` doesn't dedupe**~~ — **fixed.** It merges through `mergeSymptoms` (`cycleCalculations.ts`), keyed by `type`, so re-logging a day corrects the entry instead of double-counting it and inflating the frequency stats built on top. Covered by `cycleCalculations.test.ts`.
 - ~~`App.tsx` hardcodes `dark: false`~~ — **fixed** in the redesign: the `NavigationContainer` theme is derived from the active palette.
 - ~~Three `expo-image` typecheck errors~~ — **fixed**: template components deleted.
 

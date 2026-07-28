@@ -185,7 +185,13 @@ const seed = {
     ['Mood', 'mood'],
     ['Need a moment', 'reset'],
     ["Today's Care", 'care'],
-    ['Log period', 'logger'],
+    // Matches the subtitle, not the title. Home's primary CTA is a
+    // GradientHero whose heading is the cycle day ("Day 3"); only the
+    // subtitle carries a stable phrase, and it differs by state
+    // ("Log today's flow" once Today's Care is unlocked, "Log period"
+    // before). Matching on the title is what left this screen with no
+    // visual coverage at all.
+    ["Log today's flow", 'logger'],
     ['Insights', 'insights'],
   ]) {
     if (await openByText(needle)) {

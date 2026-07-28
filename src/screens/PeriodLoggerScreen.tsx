@@ -16,7 +16,7 @@ import DateField from '../components/DateField';
 import { useTheme } from '../theme/useTheme';
 import { useAppStore } from '../store/appStore';
 import { PeriodEntry } from '../types';
-import { FLOW_INTENSITY, COLORS } from '../constants';
+import { FLOW_INTENSITY, COLORS, PHASE_INK } from '../constants';
 import { SPACE, RADIUS, MOTION } from '../theme/tokens';
 
 type Flow = 'light' | 'medium' | 'heavy';
@@ -133,7 +133,15 @@ const PeriodLoggerScreen = ({ navigation }: any) => {
 
       <Reveal index={2}>
         <Notice message={notice} />
-        <Button label="Save period" onPress={handleSave} accent={COLORS.menstrual} />
+        {/*
+          PHASE_INK, not COLORS.menstrual. `menstrual` is the rose *pastel*, and
+          a `primary` Button fills flat with its accent and lays a white label on
+          it — 2.22:1, against the 4.5 AA needs, on the app's primary logging
+          action. Button's own doc warns about exactly this ("a caller passing
+          `accent` owns its contrast"); this call site is what it was warning
+          about. PHASE_INK exists to be the phase hue that is safe under white.
+        */}
+        <Button label="Save period" onPress={handleSave} accent={PHASE_INK.menstrual} />
       </Reveal>
 
       {/* History */}
