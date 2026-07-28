@@ -30,6 +30,7 @@ for every EAS profile in `eas.json`.
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm run lint` | eslint — see the note in CLAUDE.md, the tree is not clean |
 | `node scripts/screenshot.js <name> [dark]` | headless visual check, light or dark |
+| `node scripts/screenshot-onboarding.js <name> [dark]` | the onboarding flow, which the above skips |
 
 Screenshots land as PNGs in the repo root and are gitignored. Take one before
 believing a visual change — several real bugs in this project were invisible to

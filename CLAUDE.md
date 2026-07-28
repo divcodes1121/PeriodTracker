@@ -366,12 +366,15 @@ ode22;$env:PATH"
 2. **`EXPO_ROUTER_DISABLE_RN_NAVIGATION_CHECK=1` is permanent, not a workaround.** SDK 56 flags `expo-router` as incompatible with `@react-navigation` (which we use). `expo-router` is **not** a direct dependency and can't be uninstalled — `npm ls expo-router` shows it arriving transitively via `expo` → `@expo/cli` → `@expo/router-server`. So the flag is the fix; it must be set in the EAS build env (or `app.json`), not just typed into a local shell, or EAS builds will fail.
 3. ~~Pre-existing `expo-image` typecheck errors~~ — **fixed**: the leftover template components were deleted in the redesign. `tsc --noEmit` is now fully clean.
 4. Dev server sometimes stops between sessions — just restart it.
-5. `app.json` sets native `userInterfaceStyle: "light"`; consider `"automatic"` so native dialogs match dark mode in a real build.
+5. ~~`app.json` sets native `userInterfaceStyle: "light"`~~ — it is `"automatic"`, and the store now agrees with it: `theme` seeds from `Appearance.getColorScheme()` instead of a hardcoded `'light'`. That is a first-launch value only — the store is persisted, so a user's toggle still wins forever after. Before this, a phone in dark mode met a full-bleed white onboarding, and **onboarding could not render dark at all**, being the one flow that runs before any preference exists.
 6. `react-native-svg` is now a **direct** dependency (added via `expo install`) — the icon set, charts and cycle ring all depend on it. Previously it was only present transitively via `react-native-chart-kit`.
 7. **`Alert.alert` is a NO-OP on RN-web.** Not cosmetic — it silently breaks real functionality. A button-array Alert means the buttons *never exist*, so the action is unreachable on web; deleting a logged period and "Log out and erase" were both dead this way, and three validation guards failed in total silence. **Anything the user must see or act on renders in the tree** (`components/Notice`, or an inline confirm that keeps the target visible while you decide). Alert is still fine for fire-and-forget native niceties, but never as the only channel. Grep before adding one.
 8. **Screenshot before you believe it.** `node scripts/screenshot.js <name> [dark]`
    seeds `localStorage` past onboarding and captures Home + every tab + the
-   Home-stack screens. Four real bugs in the redesign were invisible to both
+   Home-stack screens. **`scripts/screenshot-onboarding.js <name> [dark] [steps]`**
+   is its opposite number — it *clears* storage to force the onboarding flow,
+   which the main harness deliberately skips and therefore could never verify.
+   It stops where validation stops it, error banner showing, which is the point. Four real bugs in the redesign were invisible to both
    `tsc` and the 296-test suite and obvious in a screenshot: the plate-not-glow
    halo, the sun-not-flower petals, a settings gear that was geometrically the
    same drawing as a sun (two icons from the theme toggle's actual sun), and a

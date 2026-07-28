@@ -1,3 +1,4 @@
+import { Appearance } from 'react-native';
 import { mergeSymptoms } from '../utils/cycleCalculations';
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
@@ -234,7 +235,22 @@ export const useAppStore = create<AppStore>()(
         })),
 
       // UI defaults
-      theme: 'light',
+      /**
+       * Seeded from the OS, not hardcoded light.
+       *
+       * This is only the value a *first* launch sees: the store is persisted,
+       * so the moment someone touches the theme toggle their choice is written
+       * to disk and wins on every launch after. Reading the system preference
+       * here therefore costs nothing and fixes a real first-run bug — with a
+       * literal `'light'`, a phone in dark mode met a full-bleed white
+       * onboarding and stayed bright until the user went looking for Settings.
+       * Onboarding could not render dark at all, because it is the one flow
+       * that runs before any preference exists.
+       *
+       * `getColorScheme()` can return null (unknown); light stays the default
+       * in that case.
+       */
+      theme: Appearance.getColorScheme() === 'dark' ? 'dark' : 'light',
       setTheme: (theme) => set({ theme }),
       showOnboarding: true,
       setShowOnboarding: (showOnboarding) => set({ showOnboarding }),

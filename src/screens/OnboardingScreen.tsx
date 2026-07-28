@@ -27,11 +27,12 @@ import Icon, { IconName } from '../components/Icon';
 import Surface from '../components/Surface';
 import Svg, { Circle, Defs, RadialGradient, Stop } from 'react-native-svg';
 import Illustration, { IllustrationName } from '../components/Illustration';
+import DomeHeader from '../components/DomeHeader';
 import { useTheme } from '../theme/useTheme';
 import { useAppStore } from '../store/appStore';
 import { User } from '../types';
 import { validateCycleInfo } from '../utils/cycleCalculations';
-import { ONBOARDING_STEPS, COLORS, BLOOM, TAGLINE } from '../constants';
+import { ONBOARDING_STEPS, COLORS, TAGLINE } from '../constants';
 import { SPACE, MOTION, MIN_TAP, RADIUS, TABULAR } from '../theme/tokens';
 import { CONTENT_MAX_WIDTH } from '../utils/responsive';
 
@@ -53,37 +54,60 @@ import { CONTENT_MAX_WIDTH } from '../utils/responsive';
  *     seriously"; only a local-only app can say nothing leaves the device.
  *
  * Illustration carries the feeling so the copy can stay short.
+ *
+ * ── Why each page now carries an `eyebrow` ────────────────────────────────
+ *
+ * The reference kits all stack a heading the same way: a small quiet line, then
+ * a large one. It is not decoration — it lets the big line be *short*. "Welcome
+ * to, / Bloomly" puts the emphasis on the name; "Welcome to Bloomly" as one
+ * 33pt string puts equal weight on three words of throat-clearing.
+ *
+ * ── The copy was also wrong, which the rebuild surfaced ───────────────────
+ *
+ * The titles were written for a purely narrative flow and the forms were
+ * layered in afterwards, so two pages asked for something their heading never
+ * mentioned: page 2 was titled "Track your cycle" over a name-and-birthday
+ * form, and page 4 "Moods and symptoms" over a last-period date picker. A
+ * heading that does not describe the field under it is worse than no heading —
+ * the reader assumes they misread the question. Each page's big line now names
+ * the one thing that page actually wants.
  */
-const PAGES: { art: IllustrationName; title: string; body: string }[] = [
+const PAGES: { art: IllustrationName; eyebrow: string; title: string; body: string }[] = [
   {
     art: 'bloom',
-    title: 'Welcome to Bloomly',
+    eyebrow: 'Welcome to,',
+    title: 'Bloomly',
     body: TAGLINE,
   },
   {
-    art: 'calendar',
-    title: 'Track your cycle',
-    body: 'Your predictions come from your own logs, not from an average of strangers.',
+    art: 'butterfly',
+    eyebrow: 'First, the basics',
+    title: 'Tell us about you',
+    body: 'A name to greet you by and a birthday. Both stay on this device.',
   },
   {
     art: 'sunrise',
-    title: 'Understand your body',
-    body: 'Four phases, each with its own energy. Bloomly shows you where you are in yours.',
+    eyebrow: 'Your rhythm',
+    title: 'How long is your cycle?',
+    body: 'A starting point, not a commitment — Bloomly refines this from your own logs.',
   },
   {
-    art: 'butterfly',
-    title: 'Moods and symptoms',
-    body: 'Log a feeling in one tap. Patterns you would never spot alone start to show up.',
+    art: 'calendar',
+    eyebrow: 'One more thing',
+    title: 'When did your last period start?',
+    body: 'This anchors every prediction. Your best guess is enough.',
   },
   {
     art: 'shield',
-    title: 'Private by design',
-    body: 'Everything stays on this device. No account, no upload, no ads, no trackers.',
+    eyebrow: 'Private by design',
+    title: 'Nothing leaves this device',
+    body: 'No account, no upload, no ads, no trackers.',
   },
   {
     art: 'teacup',
+    eyebrow: "You're all set",
     title: 'A moment for you',
-    body: 'Seven calm scenes for when a day gets heavy. No scores, no streaks, no timer judging you.',
+    body: 'Five calm scenes for when a day gets heavy. No scores, no streaks, no timer judging you.',
   },
 ];
 
@@ -275,7 +299,7 @@ function DialButton({
   disabled: boolean;
   onPress: () => void;
 }) {
-  const { colors: c, isDark } = useTheme();
+  const { isDark } = useTheme();
   const press = useSharedValue(0);
   const style = useAnimatedStyle(() => ({ transform: [{ scale: 1 - press.value * 0.08 }] }));
   return (
@@ -343,6 +367,14 @@ function Dots({ count, active }: { count: number; active: number }) {
   );
 }
 
+/**
+ * The petals ride the dome now, so they are drawn in white rather than in rose.
+ * Rose-on-rose was the whole problem: `primaryDeep` against `heroBloom` is a
+ * ~1.3:1 difference, so on the gradient the row of marks simply disappeared —
+ * legible in the old flat-canvas layout, invisible the moment it moved.
+ * Reached-and-current stay solid white and upcoming ones drop to 35%, which
+ * keeps the distinction carried by *opacity* rather than by hue.
+ */
 function ProgressPetal({ on, done }: { on: boolean; done: boolean }) {
   const open = useSharedValue(on ? 1 : 0);
 
@@ -351,28 +383,20 @@ function ProgressPetal({ on, done }: { on: boolean; done: boolean }) {
   }, [on, open]);
 
   // The current step's petal stands taller and fuller; completed ones stay
-  // coloured but small; upcoming ones are pale slivers.
+  // full-opacity but small; upcoming ones are pale slivers.
   const style = useAnimatedStyle(() => ({
     transform: [{ scaleY: 0.62 + open.value * 0.38 }, { scaleX: 0.7 + open.value * 0.3 }],
-    opacity: done ? 0.75 : 0.3 + open.value * 0.7,
+    opacity: done ? 0.9 : 0.35 + open.value * 0.65,
   }));
 
-  return (
-    <Animated.View
-      style={[
-        styles.progressPetal,
-        { backgroundColor: on || done ? COLORS.primaryDeep : BLOOM.rose.pastel },
-        style,
-      ]}
-    />
-  );
+  return <Animated.View style={[styles.progressPetal, style]} />;
 }
 
 /* --------------------------------- Screen --------------------------------- */
 
 const OnboardingScreen = () => {
   const { setUser, setShowOnboarding } = useAppStore();
-  const { colors: c, isDark } = useTheme();
+  const { colors: c, isDark, theme } = useTheme();
   const { width, height } = useWindowDimensions();
 
   const [step, setStep] = useState(0);
@@ -444,7 +468,10 @@ const OnboardingScreen = () => {
         allowPartnerMode: false,
         dataEncrypted: true,
       },
-      preferences: { theme: 'light', notifications: true, aiInsights: true, language: 'en' },
+      // Whatever the app is actually showing, which now follows the OS on a
+      // first run. Writing a literal 'light' here recorded a preference the
+      // user never expressed, and contradicted the screen they were looking at.
+      preferences: { theme, notifications: true, aiInsights: true, language: 'en' },
     };
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     setUser(newUser);
@@ -587,6 +614,12 @@ const OnboardingScreen = () => {
   );
 
   const compact = height < 700;
+  // The disc is the dome's payload, so the dome is sized from it rather than
+  // the other way round: art + the progress row + breathing space above and
+  // below. Deriving it means a short screen shrinks both together instead of
+  // clipping the drawing against the curve.
+  const discSize = compact ? 132 : 168;
+  const domeBody = discSize + (compact ? 64 : 84);
   const enterAnim = dir === 'fwd' ? FadeInRight.duration(320) : FadeInLeft.duration(320);
   const shakeStyle = useAnimatedStyle(() => ({ transform: [{ translateX: shake.value }] }));
   const petalSeeds = [0.12, 0.34, 0.52, 0.68, 0.85, 0.97];
@@ -604,32 +637,54 @@ const OnboardingScreen = () => {
       <Orb color={c.auroraOrbs[2]} size={240} x={width * 0.2} y={height * 0.78} dx={24} dy={-36} dur={13000} />
       {petalStep && petalSeeds.map((s, i) => <Petal key={i} w={width} h={height} seed={s} />)}
 
-      <SafeAreaView style={styles.root} edges={['top', 'bottom']}>
+      {/*
+        The dome. Ref 1's structural signature, and the one device Bloomly had
+        no equivalent of: every other screen here divides itself with a card
+        edge or a gap, this divides with a *curve*. The art sits on it inside a
+        card-coloured disc, which is that reference's white-arch-behind-the-
+        subject composition — and it also solves a contrast problem, because
+        flat pastel illustration laid straight onto a saturated rose gradient
+        loses most of its internal separation. The disc gives each drawing its
+        own surface to be drawn on, in whichever theme is active.
+      */}
+      <DomeHeader height={domeBody} depth={compact ? 34 : 44}>
+        <View style={styles.topRow}>
+          {step > 0 ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Go back"
+              hitSlop={10}
+              onPress={handleBack}
+              style={[styles.backBtn, { backgroundColor: 'rgba(255,255,255,0.22)' }]}
+            >
+              <Icon name="chevronLeft" size={18} color={c.onAccent} />
+            </Pressable>
+          ) : (
+            <View style={{ width: MIN_TAP - 6 }} />
+          )}
+          <Dots count={ONBOARDING_STEPS.length} active={step} />
+          <View style={{ width: MIN_TAP - 6 }} />
+        </View>
+
+        <Animated.View key={`art-${step}`} entering={FadeIn.duration(MOTION.slow)} style={styles.artWrap}>
+          <View
+            style={[
+              styles.artDisc,
+              { width: discSize, height: discSize, borderRadius: discSize / 2, backgroundColor: c.card },
+            ]}
+          >
+            <Illustration name={page.art} size={discSize * 0.72} />
+          </View>
+        </Animated.View>
+      </DomeHeader>
+
+      <SafeAreaView style={styles.root} edges={['bottom']}>
         <ScrollView
           contentContainerStyle={styles.scroll}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
           <View style={styles.column}>
-            {/* Back / progress row */}
-            <View style={styles.topRow}>
-              {step > 0 ? (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="Go back"
-                  hitSlop={10}
-                  onPress={handleBack}
-                  style={[styles.backBtn, { backgroundColor: c.fill }]}
-                >
-                  <Icon name="chevronLeft" size={18} color={c.textSecondary} />
-                </Pressable>
-              ) : (
-                <View style={{ width: MIN_TAP - 6 }} />
-              )}
-              <Dots count={ONBOARDING_STEPS.length} active={step} />
-              <View style={{ width: MIN_TAP - 6 }} />
-            </View>
-
             {/* Page */}
             <Animated.View
               key={step}
@@ -637,10 +692,15 @@ const OnboardingScreen = () => {
               exiting={FadeOut.duration(MOTION.instant)}
               style={styles.page}
             >
-              <View style={styles.art}>
-                <Illustration name={page.art} size={compact ? 168 : 216} />
-              </View>
-
+              {/*
+                Left-aligned, and stacked small-over-large. Centred headings
+                read as a poster; a form is not a poster, and every line of a
+                centred paragraph starts at a different x, so the eye has to
+                re-find the margin on each one.
+              */}
+              <Text variant="callout" tone="secondary" style={styles.eyebrow}>
+                {page.eyebrow}
+              </Text>
               <Text variant={step === 0 ? 'display' : 'title1'} style={styles.title}>
                 {page.title}
               </Text>
@@ -687,14 +747,23 @@ const OnboardingScreen = () => {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  scroll: { flexGrow: 1, alignItems: 'center', justifyContent: 'center' },
+  /**
+   * Top-aligned, deliberately, after trying the alternative.
+   *
+   * Centring the column looks like the safer choice and is worse: the dome
+   * already occupies the top third, so a centred three-line page ends up with
+   * dead space *above and below* it and reads as though the layout failed.
+   * Anchored under the curve, the same page has one pool of space, at the
+   * bottom, above a pinned CTA — which is the shape every onboarding screen in
+   * the reference kits has.
+   */
+  scroll: { flexGrow: 1, alignItems: 'center', paddingTop: SPACE.h1 },
   column: { width: '100%', maxWidth: CONTENT_MAX_WIDTH, paddingHorizontal: SPACE.gutter },
 
   topRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingTop: SPACE.lg,
   },
   backBtn: {
     width: MIN_TAP - 6,
@@ -704,19 +773,21 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
 
-  // The petal rosette. Absolute children rotating about a shared centre, so
-  // the progress indicator is one small flower rather than a row of marks.
   dots: { flexDirection: 'row', gap: 7, alignItems: 'center' },
-  progressPetal: { width: 8, height: 18, borderTopLeftRadius: 8, borderTopRightRadius: 8, borderBottomLeftRadius: 8, borderBottomRightRadius: 8 },
-
-  page: { paddingTop: SPACE.h2, paddingBottom: SPACE.xxl },
-  art: { alignItems: 'center', marginBottom: SPACE.h1 },
-  title: { textAlign: 'center' },
-  body: {
-    textAlign: 'center',
-    marginTop: SPACE.md,
-    paddingHorizontal: SPACE.lg,
+  progressPetal: {
+    width: 8,
+    height: 18,
+    borderRadius: 8,
+    backgroundColor: '#FFFFFF',
   },
+
+  artWrap: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  artDisc: { alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+
+  page: { paddingBottom: SPACE.xxl },
+  eyebrow: { marginBottom: SPACE.xxs },
+  title: {},
+  body: { marginTop: SPACE.md },
   form: { marginTop: SPACE.h1 },
 
   dialCard: { gap: SPACE.xs },

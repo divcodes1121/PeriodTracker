@@ -50,7 +50,16 @@ const DomeHeader = ({
 }: DomeHeaderProps) => {
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const top = safeTop ? insets.top : 0;
+  /**
+   * A floor under the inset, not the raw inset.
+   *
+   * `insets.top` is 0 on the web preview and on any device without a notch, and
+   * the panel's own `SPACE.sm` is not enough on its own — the first row of
+   * content ends up welded to the top edge of the screen. Taking the larger of
+   * the two means a notched phone still clears its hardware and everything else
+   * still gets a margin.
+   */
+  const top = safeTop ? Math.max(insets.top, SPACE.xl) : 0;
   const body = height + top;
   const total = body + depth;
 
