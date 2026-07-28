@@ -8,7 +8,7 @@ import Reveal from '../components/Reveal';
 import InsightCard, { InsightTone } from '../components/InsightCard';
 import { useTheme } from '../theme/useTheme';
 import { useAppStore } from '../store/appStore';
-import { COLORS } from '../constants';
+import { COLORS, phaseLabel } from '../constants';
 import { SPACE, RADIUS } from '../theme/tokens';
 import {
   daysUntil,
@@ -39,6 +39,14 @@ const TONE_LABEL: Record<InsightTone, string> = {
   recommendation: 'Tip',
   warning: 'Watch',
 };
+
+/**
+ * "1 day", not "1 days". These strings are assembled from live counts, so any
+ * of them can hit 1 -- and a steady cycle reporting "only 1 days of variation"
+ * undercuts the one thing this screen is selling, which is that it read your
+ * data carefully.
+ */
+const plural = (n: number, noun: string) => `${n} ${noun}${n === 1 ? '' : 's'}`;
 
 const average = (values: number[]) =>
   values.length === 0 ? 0 : values.reduce((t, v) => t + v, 0) / values.length;
@@ -81,7 +89,7 @@ const AIInsightsScreen = () => {
 
     generated.push({
       id: 'phase-guidance',
-      title: `${currentPhase?.name ?? 'Cycle'} phase guidance`,
+      title: currentPhase ? `${phaseLabel(currentPhase.name)} phase guidance` : 'Cycle guidance',
       description:
         currentPhase?.description ??
         'Keep logging your cycle and check-ins to unlock more precise phase guidance.',
@@ -89,7 +97,7 @@ const AIInsightsScreen = () => {
       confidence: currentPhase ? 0.82 : 0.62,
       tag: `Day ${dayOfCycle}`,
       reasoning: currentPhase
-        ? `You are on day ${dayOfCycle} of a ${cycleLength}-day cycle, which falls in the ${currentPhase.name} phase (days ${currentPhase.startDay}–${currentPhase.endDay}).`
+        ? `You are on day ${dayOfCycle} of a ${cycleLength}-day cycle, which falls in the ${phaseLabel(currentPhase.name).toLowerCase()} phase (days ${currentPhase.startDay}–${currentPhase.endDay}).`
         : 'Based on your onboarding cycle length, since no periods have been logged yet.',
     });
 
@@ -117,11 +125,11 @@ const AIInsightsScreen = () => {
         description:
           variation > 7
             ? `Your recent cycles range from ${shortest} to ${longest} days. More logs will help separate normal variation from a recurring pattern.`
-            : `Your recent average is ${avgCycle} days, with only ${variation} days of variation across logged cycles.`,
+            : `Your recent average is ${avgCycle} days, with only ${plural(variation, 'day')} of variation across logged cycles.`,
         type: variation > 7 ? 'warning' : 'trend',
         confidence: Math.min(0.94, 0.66 + cycleLengths.length * 0.05),
-        tag: `${cycleLengths.length} cycles`,
-        reasoning: `Measured as the gap between consecutive period starts across ${cycleLengths.length} logged cycles.`,
+        tag: plural(cycleLengths.length, 'cycle'),
+        reasoning: `Measured as the gap between consecutive period starts across ${plural(cycleLengths.length, 'logged cycle')}.`,
         series: cycleLengths,
       });
     }

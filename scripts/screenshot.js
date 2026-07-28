@@ -168,6 +168,8 @@ const seed = {
     ['Mood', 'mood'],
     ['Need a moment', 'reset'],
     ["Today's Care", 'care'],
+    ['Log period', 'logger'],
+    ['Insights', 'insights'],
   ]) {
     if (await openByText(needle)) {
       await page.screenshot({ path: `${OUT}-${name}.png` });

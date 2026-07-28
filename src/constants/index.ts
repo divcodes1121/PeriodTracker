@@ -569,6 +569,24 @@ export const SYMPTOMS = {
 export const SYMPTOM_GROUPS = ['Body', 'Skin', 'Energy', 'Feelings'] as const;
 
 /**
+ * The display label for a phase key.
+ *
+ * `getCyclePhase()` returns `name` as the lowercase *key* (`'menstrual'`) —
+ * deliberately, because almost every caller feeds it straight into
+ * `phaseColor`, `phaseInk`, `PhaseMark` or `getPhaseRecommendations`, all of
+ * which want a key. The trap is the one caller in a hundred that prints it, and
+ * AI Insights was doing exactly that: "menstrual phase guidance", uncapitalised,
+ * in a Playfair headline.
+ *
+ * So the label lives here, next to the names it reads, rather than as a
+ * `titleCase()` helper redefined per screen — capitalising a key happens to
+ * work for these four words and would silently produce the wrong thing the day
+ * a phase needs a label that is not just its key with a capital letter.
+ */
+export const phaseLabel = (key?: string | null): string =>
+  (key && CYCLE_PHASES[key as keyof typeof CYCLE_PHASES]?.name) || '—';
+
+/**
  * Flow. Drawn as one, two or three petals rather than coloured dots — a count
  * is readable without colour, which is the colour-blind requirement met by
  * construction rather than by a legend.
