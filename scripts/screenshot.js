@@ -144,6 +144,17 @@ const seed = {
     await new Promise((r) => setTimeout(r, 600));
     await page.mouse.click(box.x, box.y);
     await new Promise((r) => setTimeout(r, 2200));
+    // Reaching the button needed scrollIntoView, and that offset survives into
+    // the screen we just pushed -- so the capture started ~60px down and every
+    // pushed screen looked like its title collided with the nav arrows. A real
+    // tap never scrolls first. Reset every scroller before shooting.
+    await page.evaluate(() => {
+      window.scrollTo(0, 0);
+      document.querySelectorAll('*').forEach((el) => {
+        if (el.scrollTop) el.scrollTop = 0;
+      });
+    });
+    await new Promise((r) => setTimeout(r, 500));
     return true;
   };
 

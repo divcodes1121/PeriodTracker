@@ -15,6 +15,7 @@ import { ScrollContext } from './ScrollContext';
 import { useTheme } from '../theme/useTheme';
 import { useAtmosphere } from '../theme/useAtmosphere';
 import { SPACE, MOTION } from '../theme/tokens';
+import { NAV_CLEARANCE } from './NavControls';
 import { CONTENT_MAX_WIDTH } from '../utils/responsive';
 
 interface ScreenProps extends Pick<ScrollViewProps, 'refreshControl'> {
@@ -132,14 +133,25 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: CONTENT_MAX_WIDTH,
     paddingHorizontal: SPACE.gutter,
+    /**
+     * Clearance for the floating nav arrows, as **padding on the container**
+     * rather than a margin on the header.
+     *
+     * The header used to carry `marginTop` for this. React Native does not
+     * collapse margins but **RN-web follows CSS and does**, so on a container
+     * with no padding or border of its own the header's top margin escaped
+     * through the parent and the title rendered flush against the arrows.
+     * It survived on tab roots and failed on pushed screens, which made it look
+     * like a per-screen bug rather than one shared layout rule. Padding cannot
+     * collapse, and `NAV_CLEARANCE` is derived from the arrows' own geometry
+     * rather than guessed against it.
+     */
+    paddingTop: NAV_CLEARANCE,
   },
   header: {
     flexDirection: 'row',
     alignItems: 'flex-start',
     justifyContent: 'space-between',
-    // Clears the floating nav arrows, which sit at insets.top + SPACE.sm and
-    // stand 36pt tall. At SPACE.h2 the title landed on top of them.
-    marginTop: SPACE.h3,
     marginBottom: SPACE.xxl,
     gap: SPACE.lg,
   },

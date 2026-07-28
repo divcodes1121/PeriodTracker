@@ -67,6 +67,22 @@ const NavControls = () => {
   );
 };
 
+/** Diameter of one arrow button. */
+const ARROW = 32;
+
+/**
+ * How much room a screen must leave at the top so its title clears these
+ * arrows, measured from below the safe-area inset.
+ *
+ * Exported because `Screen` needs the same number, and the two used to pick it
+ * independently — this component positioned itself with `SPACE.sm + 32` while
+ * `Screen` guessed `SPACE.h3` and a comment saying "at SPACE.h2 the title
+ * landed on top of them". Two magic numbers aimed at each other drift the
+ * moment either moves, and they had: the title cleared the arrows on tab roots
+ * and collided with them on pushed screens.
+ */
+export const NAV_CLEARANCE = SPACE.sm + ARROW + SPACE.lg;
+
 const styles = StyleSheet.create({
   wrap: {
     position: 'absolute',
@@ -76,8 +92,8 @@ const styles = StyleSheet.create({
     zIndex: 50,
   },
   btn: {
-    width: 32,
-    height: 32,
+    width: ARROW,
+    height: ARROW,
     borderRadius: MIN_TAP,
     alignItems: 'center',
     justifyContent: 'center',
