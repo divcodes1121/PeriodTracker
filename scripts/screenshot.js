@@ -147,12 +147,51 @@ const seed = {
     return true;
   };
 
-  for (const [needle, name] of [['Symptoms', 'symptoms'], ['Mood', 'mood'], ['Need a moment', 'reset']]) {
+  // Today's Care is in here because the seed puts the user on a *logged*
+  // period day, which is the only condition that unlocks it. It was missing
+  // from this list, so the screen with the most cards on it was also the one
+  // nobody could see -- which is how it accumulated three `hero` Surfaces
+  // against a documented budget of one.
+  for (const [needle, name] of [
+    ['Symptoms', 'symptoms'],
+    ['Mood', 'mood'],
+    ['Need a moment', 'reset'],
+    ["Today's Care", 'care'],
+  ]) {
     if (await openByText(needle)) {
       await page.screenshot({ path: `${OUT}-${name}.png` });
       console.log('captured', name);
     }
     await goTab('home');
+  }
+
+  // Today's Care opens on its check-in, so the screenshot above is the *form*.
+  // The plan it builds is the substantive screen -- it is where the evidence
+  // cards, the safety card and the focus card live -- and it only exists once
+  // the check-in is answered. Every step ships a sensible default, so walking
+  // it is just pressing Continue until the button stops being there.
+  await goTab('home');
+  if (await openByText("Today's Care")) {
+    for (let i = 0; i < 10; i++) {
+      const box = await page.evaluate(() => {
+        const el = [...document.querySelectorAll('[role="button"]')].find((e) =>
+          ['Continue', "See today's plan", 'See today’s plan', 'Save'].includes(
+            (e.innerText || '').trim()
+          )
+        );
+        if (!el) return null;
+        el.scrollIntoView({ block: 'center' });
+        const r = el.getBoundingClientRect();
+        return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+      });
+      if (!box) break;
+      await new Promise((r) => setTimeout(r, 400));
+      await page.mouse.click(box.x, box.y);
+      await new Promise((r) => setTimeout(r, 900));
+    }
+    await new Promise((r) => setTimeout(r, 1500));
+    await page.screenshot({ path: `${OUT}-care-plan.png`, fullPage: true });
+    console.log('captured care-plan');
   }
 
   await browser.close();

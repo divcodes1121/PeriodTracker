@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { View, StyleSheet, Pressable } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import Animated, { FadeIn } from 'react-native-reanimated';
+import Svg, { Circle, Defs, RadialGradient, Stop } from 'react-native-svg';
 import Screen from '../components/Screen';
 import Surface from '../components/Surface';
 import Text from '../components/Text';
@@ -17,6 +18,9 @@ import { useAtmosphere } from '../theme/useAtmosphere';
 import { useAppStore } from '../store/appStore';
 import { COLORS } from '../constants';
 import { SPACE, RADIUS, MOTION, MIN_TAP } from '../theme/tokens';
+
+/** Diameter of the ambient wash behind the profile card. */
+const WASH = 190;
 
 /** Section heading sitting above a grouped card. */
 const GroupLabel = ({ children }: { children: string }) => (
@@ -108,7 +112,26 @@ const SettingsScreen = ({ navigation }: any) => {
       {/* Profile */}
       <Reveal index={0}>
         <Surface variant="hero" style={{ marginBottom: SPACE.xxl, overflow: 'hidden' }}>
-          <View pointerEvents="none" style={[styles.profileWash, { backgroundColor: atmos.glow }]} />
+          {/*
+            A radial gradient, never a flat circle — the third time this exact
+            bug has been fixed in this codebase (the ring halo and the
+            onboarding backdrop were the first two). An even fill has a hard
+            edge at *any* alpha, so this read as a pink *plate* sitting on the
+            card and clipped by its corner, rather than as light falling across
+            it. Falling to zero opacity leaves no edge to see.
+          */}
+          <View pointerEvents="none" style={styles.profileWash}>
+            <Svg width={WASH} height={WASH}>
+              <Defs>
+                <RadialGradient id="settings-wash" cx="50%" cy="50%" r="50%">
+                  <Stop offset="0" stopColor={atmos.glow} stopOpacity={1} />
+                  <Stop offset="0.55" stopColor={atmos.glow} stopOpacity={0.42} />
+                  <Stop offset="1" stopColor={atmos.glow} stopOpacity={0} />
+                </RadialGradient>
+              </Defs>
+              <Circle cx={WASH / 2} cy={WASH / 2} r={WASH / 2} fill="url(#settings-wash)" />
+            </Svg>
+          </View>
           <View style={styles.profile}>
             <View style={[styles.avatar, { backgroundColor: COLORS.primarySoft }]}>
               <Text variant="title2" color={COLORS.primaryDark}>
@@ -276,7 +299,7 @@ const styles = StyleSheet.create({
   },
   groupLabel: { marginBottom: SPACE.md, marginLeft: SPACE.xs },
   /** Ambient wash behind the profile — the card belongs to today's light. */
-  profileWash: { position: 'absolute', top: -70, right: -50, width: 190, height: 190, borderRadius: 95 },
+  profileWash: { position: 'absolute', top: -70, right: -50, width: WASH, height: WASH },
   promise: {
     flexDirection: 'row',
     gap: SPACE.md,

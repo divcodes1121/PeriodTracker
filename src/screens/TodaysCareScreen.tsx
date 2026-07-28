@@ -31,7 +31,6 @@ import {
   SafetyAnswers,
   SleepQuality,
 } from '../care/types';
-import { deriveCycleContext } from '../utils/cycleCalculations';
 
 /**
  * ═══════════════════════════════════════════════════════════════════════════
@@ -254,7 +253,6 @@ const TodaysCareScreen = ({ navigation }: any) => {
 
   // ── Locked ──────────────────────────────────────────────────────────────
   if (!unlocked) {
-    const cycleLength = user ? deriveCycleContext(user, periodEntries).cycleLength : 28;
     return (
       <Screen title="Today's Care" subtitle="A companion for your period days">
         <Reveal index={0}>
@@ -312,6 +310,16 @@ const TodaysCareScreen = ({ navigation }: any) => {
   if (existing && !editing) {
     const plan = buildCarePlan(existing);
     const emergency = plan.safety.suppressPlan;
+    /**
+     * Who gets the screen's one `hero`.
+     *
+     * A flag that is merely `routine` is a note, and notes do not outrank the
+     * day's focus — but anything above routine is the most important thing on
+     * the page by a distance, so it takes the lift and the focus card steps
+     * down to `card`. Deriving it once keeps the two Surfaces from disagreeing,
+     * which is exactly how this screen ended up with three heroes.
+     */
+    const safetyOwnsHero = plan.safety.flags.length > 0 && plan.safety.urgency !== 'routine';
 
     return (
       <Screen
@@ -324,8 +332,8 @@ const TodaysCareScreen = ({ navigation }: any) => {
         {plan.safety.flags.length > 0 && (
           <Reveal index={0}>
             <Surface
-              variant={plan.safety.urgency === 'routine' ? 'quiet' : 'hero'}
-              tint={plan.safety.urgency === 'routine' ? BLOOM.gold.pastel : BLOOM.coral.pastel}
+              variant={safetyOwnsHero ? 'hero' : 'quiet'}
+              tint={safetyOwnsHero ? BLOOM.coral.pastel : BLOOM.gold.pastel}
               style={styles.safetyCard}
               accessibilityLabel={plan.safety.headline}
             >
@@ -363,8 +371,21 @@ const TodaysCareScreen = ({ navigation }: any) => {
           </Text>
         ) : (
           <>
+            {/*
+              The screen's single hero — unless safety has already claimed it.
+              The budget is one per screen and this page was running three
+              (safety, focus, encouragement), which is the same as running
+              none: when everything is lifted, nothing is, and the eye has no
+              idea which card to read first. Ranking them is the fix, and the
+              order is not a style question — an urgent safety flag outranks
+              anything this screen has to say about tea.
+            */}
             <Reveal index={1}>
-              <Surface variant="hero" tint={BLOOM.rose.pastel} style={styles.focusCard}>
+              <Surface
+                variant={safetyOwnsHero ? 'card' : 'hero'}
+                tint={BLOOM.rose.pastel}
+                style={styles.focusCard}
+              >
                 <Text variant="overline" tone="secondary">
                   If you only do one thing
                 </Text>
@@ -377,9 +398,10 @@ const TodaysCareScreen = ({ navigation }: any) => {
             {plan.sections.map((section, si) => (
               <Reveal key={section.id} index={2 + si}>
                 <View style={styles.section}>
-                  <Text variant="overline" tone="secondary">
-                    {section.title}
-                  </Text>
+                  {/* Full ink, not secondary — a standalone heading is what you
+                      navigate the page by, and greying it puts it behind the
+                      copy it introduces. */}
+                  <Text variant="overline">{section.title}</Text>
                   <Text variant="caption" tone="tertiary" style={{ marginBottom: SPACE.md }}>
                     {section.lead}
                   </Text>
@@ -438,8 +460,14 @@ const TodaysCareScreen = ({ navigation }: any) => {
               </Reveal>
             ))}
 
+            {/*
+              `quiet`, not `hero`. A closing line of encouragement is the last
+              thing on the page and the least load-bearing thing on it; lifting
+              it competed with the focus card for the same attention. Translucent
+              lets it settle into the canvas, which is also what it *means*.
+            */}
             <Reveal index={7}>
-              <Surface variant="hero" tint={BLOOM.blossom.pastel} style={styles.encouragement}>
+              <Surface variant="quiet" tint={BLOOM.blossom.pastel} style={styles.encouragement}>
                 <Illustration name="petals" size={80} />
                 <Text variant="body" style={styles.encouragementText}>
                   {plan.encouragement}
