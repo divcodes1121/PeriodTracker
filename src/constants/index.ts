@@ -697,16 +697,20 @@ export const APP_NAME = 'Mensia';
 /**
  * Where the rating sheet sends people.
  *
- * `STORE_URL` is a placeholder until the listing exists — the sheet checks for
- * a URL before opening anything, so an unset value degrades to "the flower was
- * recorded and nothing opened" rather than to a crash or a broken tab. Fill it
- * in with the real listing before submission; the Android form is
- * `market://details?id=com.mensia.app`.
+ * `STORE_URL` uses the `market://` scheme rather than an https play.google.com
+ * link: it opens the Play app directly instead of bouncing through a browser,
+ * which is the difference between a two-tap review and a five-tap one. It
+ * resolves from the package id, so it is correct before the listing is even
+ * live — on a device with no Play Store it simply fails to open, which the
+ * sheet already tolerates. Add an iOS `itms-apps://` equivalent when there is
+ * an App Store id to point at.
  *
  * `FEEDBACK_URL` is a mailto on purpose. It needs no backend, which keeps the
- * local-only promise intact: a hosted feedback form would be the one place
+ * local-only promise intact — a hosted feedback form would be the one place
  * this app phones home, and it would be doing so to collect a complaint about
- * privacy-respecting software.
+ * privacy-respecting software. The subject line is pre-filled so replies are
+ * filterable without asking the user to categorise anything.
  */
-export const STORE_URL = '';
-export const FEEDBACK_URL = 'mailto:feedback@example.com?subject=Mensia%20feedback';
+export const STORE_URL = 'market://details?id=com.mensia.app';
+export const FEEDBACK_URL =
+  'mailto:singh.divyanshu1121@gmail.com?subject=Mensia%20feedback';

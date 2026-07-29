@@ -69,3 +69,6 @@ temp/
 # repo root instead — real image assets live under assets/ and are unaffected.
 /*.png
 
+
+# Store screenshots — regenerate with scripts/store-shots.js
+store-shots/

@@ -110,8 +110,10 @@ Questions: singh.divyanshu1121@gmail.com
 
 ## What still needs you
 
-- **Privacy policy URL** — replace the placeholder above once GitHub Pages is
-  live. Play will reject the listing without a reachable URL.
+- ~~**Privacy policy URL**~~ — **ready.** `docs/index.html` is the publishable
+  policy with the developer notes stripped. Once Pages is switched on it serves
+  at `https://divcodes1121.github.io/PeriodTracker/`. That URL is what
+  goes in both store consoles; Play rejects a listing without a reachable one.
 - **Screenshots**, 2–8 phone shots. Suggested order, strongest first:
   1. Home with the BloomRing on a mid-cycle day
   2. Today's Care plan

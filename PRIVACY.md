@@ -2,6 +2,8 @@
 
 **Effective date:** 28 July 2026
 **Contact:** singh.divyanshu1121@gmail.com
+**Data controller:** Divyanshu Singh, reachable at the address above.
+**Published at:** https://divcodes1121.github.io/PeriodTracker/
 
 > **Read the "Notes for the developer" section at the bottom, and delete it
 > before publishing.** This document was drafted against what the code
@@ -149,13 +151,19 @@ your records.
 
 ## You must fill in
 
-1. **Effective date** and a **real, monitored contact email**. Both stores
-   reject placeholder contact details, and GDPR requires a working channel.
-2. **A hosting URL.** Both stores need a public link. GitHub Pages on this repo
-   is free and sufficient.
-3. **Data controller identity.** If you are publishing as an individual rather
-   than a company, GDPR still expects a name and a way to reach you. Decide
-   what you are comfortable making public — a dedicated email alias is normal.
+1. ~~**Effective date** and a **real, monitored contact email**.~~ — both set
+   in the header. Keep the address monitored; a bounced store-review query is a
+   rejection.
+2. ~~**A hosting URL.**~~ — `docs/index.html` is built and ready. Turn on
+   GitHub Pages (Settings → Pages → Deploy from branch → `main` → `/docs`) and
+   it serves at
+   `https://divcodes1121.github.io/PeriodTracker/`.
+3. ~~**Data controller identity.**~~ — named in the header as an individual
+   publisher, which is what GDPR expects. If you would rather not have a
+   personal address on a public listing, swap the contact for a dedicated alias
+   in **three** places: this header, the Contact section below, and
+   `FEEDBACK_URL` in `src/constants/index.ts`, which is where the in-app rating
+   sheet sends anyone who is unhappy.
 
 ## Claims verified against the source, as of this commit
 
